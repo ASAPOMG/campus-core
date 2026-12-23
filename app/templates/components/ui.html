@@ -1,0 +1,33 @@
+{% macro page_header(eyebrow, title, description, action_label=None, action_href=None) -%}
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">{{ eyebrow }}</p>
+      <h1>{{ title }}</h1>
+      <p>{{ description }}</p>
+    </div>
+    {% if action_label and action_href and can_route('GET', action_href) %}
+      <div class="page-actions"><a class="button button-primary" href="{{ action_href }}">{{ action_label }}</a></div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro badge(label, tone='neutral') -%}
+  <span class="badge badge-{{ tone }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro alert(message, tone='success') -%}
+  <div class="alert alert-{{ tone }}" role="status">{{ message }}</div>
+{%- endmacro %}
+
+{% macro csrf_field(token) -%}
+  <input type="hidden" name="csrf_token" value="{{ token }}" />
+{%- endmacro %}
+
+{% macro empty_state(title, description, action_label=None, action_href=None) -%}
+  <div class="empty-state">
+    <span class="empty-state-mark" aria-hidden="true"></span>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    {% if action_label and action_href and can_route('GET', action_href) %}<a class="button button-secondary" href="{{ action_href }}">{{ action_label }}</a>{% endif %}
+  </div>
+{%- endmacro %}

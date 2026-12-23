@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, empty_state, page_header with context %}
+{% set title = "Dashboard - " ~ app_name %}
+
+{% block section_name %}Dashboard{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  {{ page_header('Gestión institucional', 'Dashboard', 'Vista general de la preparación académica para iniciar Evaluación Docente.', 'Ver catálogos', '/admin') }}
+
+  {% if can('academico.modulo.consultar') %}
+  <section class="kpi-grid" aria-label="Indicadores de preparación">
+    <article class="kpi-card kpi-card-featured">
+      <span class="kpi-label">Periodo activo</span>
+      <strong class="kpi-value kpi-value-text">{{ dashboard.period_name }}</strong>
+      {{ badge(dashboard.period_status if dashboard.has_active_period else 'Por configurar', 'success' if dashboard.has_active_period else 'warning') }}
+      <span class="kpi-note">{{ dashboard.periods }} periodos históricos</span>
+    </article>
+    <article class="kpi-card"><span class="kpi-label">Carreras registradas</span><strong class="kpi-value">{{ dashboard.careers }}</strong><span class="kpi-note">Catálogo académico</span></article>
+    <article class="kpi-card"><span class="kpi-label">Grupos estructurales</span><strong class="kpi-value">{{ dashboard.groups }}</strong><span class="kpi-note">Catálogo de grupos activos</span></article>
+    <article class="kpi-card"><span class="kpi-label">Docentes activos</span><strong class="kpi-value">{{ dashboard.teachers }}</strong><span class="kpi-note">Plantilla docente</span></article>
+    <article class="kpi-card"><span class="kpi-label">Materias registradas</span><strong class="kpi-value">{{ dashboard.subjects }}</strong><span class="kpi-note">Oferta académica</span></article>
+    <article class="kpi-card"><span class="kpi-label">Grupos activos del periodo</span><strong class="kpi-value">{{ dashboard.period_groups }}</strong><span class="kpi-note">{{ dashboard.period_name if dashboard.has_active_period else 'Aún sin periodo asignado' }}</span></article>
+  </section>
+
+  <section class="dashboard-grid">
+    <article class="panel panel-large">
+      <div class="panel-heading"><div><p class="eyebrow">Primeros pasos</p><h2>Preparación de Evaluación Docente</h2></div>{{ badge('En configuración', 'info') }}</div>
+      <ol class="step-list">
+        <li class="is-current"><span>1</span><div><strong>Configurar catálogos</strong><small>Periodos, carreras, grupos, materias y docentes.</small></div></li>
+        <li><span>2</span><div><strong>Registrar carga académica</strong><small>Asignar profesor, materia, grupo y periodo.</small></div></li>
+        <li><span>3</span><div><strong>Definir instrumento</strong><small>Establecer escala, preguntas y reglas de participación.</small></div></li>
+        <li><span>4</span><div><strong>Publicar y consultar</strong><small>Habilitar la evaluación y revisar indicadores institucionales.</small></div></li>
+      </ol>
+    </article>
+
+    <article class="panel pilot-panel">
+      <p class="eyebrow">Plataforma</p>
+      <h2>Acceso a evaluaciones</h2>
+      <p>Gestiona instrumentos, convocatorias y sesiones desde el módulo de Evaluación Docente.</p>
+
+      {% if can_route('GET', '/evaluation') %}<a class="button button-secondary button-full" href="/evaluation">Abrir Evaluación Docente</a>{% endif %}
+    </article>
+  </section>
+
+  {% endif %}
+  {% if can('evaluacion.modulo.consultar') %}
+  <section class="panel load-dashboard-panel" aria-label="Resumen de evaluación docente">
+    <div class="panel-heading"><div><p class="eyebrow">Evaluación docente</p><h2>Actividad</h2></div>{% if can_route('GET', '/admin/evaluaciones/convocatorias') %}<a class="button button-ghost button-compact" href="/admin/evaluaciones/convocatorias">Ver convocatorias</a>{% endif %}</div>
+    <div class="load-dashboard-metrics"><span><strong>{{ dashboard.open_campaigns }}</strong> convocatorias abiertas</span><span><strong>{{ dashboard.sessions_today }}</strong> sesiones creadas hoy</span><span><strong>{{ dashboard.completed_sessions }}</strong> sesiones completadas hoy</span></div>
+  </section>
+
+  {% endif %}
+  {% if can('academico.modulo.consultar') %}
+  <section class="panel load-dashboard-panel" aria-label="Carga académica del periodo activo">
+    <div class="panel-heading"><div><p class="eyebrow">Operación del periodo activo</p><h2>Carga académica</h2></div>{{ badge('En preparación', 'info') }}</div>
+    <div class="load-dashboard-metrics"><span><strong>{{ dashboard.period_groups }}</strong> Grupos</span><span><strong>{{ dashboard.complete_loads }}</strong> Cargas completas</span><span><strong>{{ dashboard.pending_loads }}</strong> Cargas pendientes</span><span><strong>{{ dashboard.teacher_assignments }}</strong> Asignaciones docentes</span></div>
+    {% if can_route('GET', '/admin/carga-academica') %}<a class="button button-secondary" href="/admin/carga-academica">Abrir carga académica</a>{% endif %}
+  </section>
+
+  {% if dashboard.careers == 0 and dashboard.groups == 0 and dashboard.period_groups == 0 and dashboard.teachers == 0 and dashboard.subjects == 0 %}
+    <section class="panel empty-panel">
+      {{ empty_state('Aún no hay registros académicos', 'Comienza por configurar los catálogos base. Los indicadores se actualizarán conforme se incorporen los datos.', 'Ir a administración', '/admin') }}
+    </section>
+  {% endif %}
+  {% endif %}
+</main>
+{% endblock %}

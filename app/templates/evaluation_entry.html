@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evaluación Docente · {{ app_name }}</title><link rel="stylesheet" href="/static/css/styles.css"></head>
+<body class="public-evaluation-body"><main class="public-evaluation-shell"><section class="public-evaluation-card">
+<p class="eyebrow">{{ app_name }} · Evaluación Docente</p>
+<h1>{{ 'Confirma tu grupo' if confirm else 'Tu opinión cuenta' }}</h1>
+{% for error in errors %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endfor %}
+{% if confirm %}
+<dl class="public-session-data"><div><dt>Matrícula</dt><dd>{{ number }}</dd></div><div><dt>Grupo</dt><dd>{{ selected_group.group.code }}</dd></div><div><dt>Periodo</dt><dd>{{ campaign.period.name }}</dd></div></dl>
+<form method="post" action="/evaluar/c/{{ campaign.id }}/confirmar">
+<input type="hidden" name="csrf_token" value="{{ entry_csrf }}"><input type="hidden" name="number" value="{{ number }}"><input type="hidden" name="group_id" value="{{ selected_group.id }}"><input type="hidden" name="confirmation" value="{{ confirmation }}">
+<button class="button button-primary button-full" type="submit">Confirmar e iniciar</button>
+</form><a class="button button-ghost button-full" href="/evaluar/c/{{ campaign.id }}">Corregir datos</a>
+{% else %}
+<form method="post" action="/evaluar/c/{{ campaign.id }}/revisar" class="form-grid" autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ entry_csrf }}">
+<label class="field-label field-full" for="number">Matrícula<input id="number" name="number" type="text" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" required autocomplete="off"></label>
+<label class="field-label field-full" for="group">Grupo<select id="group" name="group_id" required><option value="">Selecciona tu grupo</option>{% for group in groups %}<option value="{{ group.id }}">{{ group.group.code }}</option>{% endfor %}</select></label>
+<button class="button button-primary button-full field-full" type="submit">Continuar</button>
+</form>
+<p class="form-help">La matrícula controla el acceso declarado; no acredita tu identidad. No se incluye en los resultados. El responsable puede gestionar incidencias de acceso.</p>
+{% endif %}
+</section></main></body></html>

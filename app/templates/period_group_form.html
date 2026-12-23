@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, csrf_field, page_header with context %}
+{% set title = form_title ~ " - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/grupos-periodo') %}<a href="/admin/grupos-periodo">Grupos por periodo</a>{% endif %}<span>/</span><strong>{{ 'Nuevo' if not period_group else 'Editar' }}</strong></nav>
+  {{ page_header('Operación académica', form_title, form_description) }}
+
+  <section class="panel form-panel">
+    {% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}
+    {% if not period_group and not active_period %}{{ alert('No hay un periodo activo. Activa un periodo académico antes de registrar grupos por periodo.', 'warning') }}{% endif %}
+    {% if not period_group and active_period and not groups %}{{ alert('No hay grupos estructurales activos disponibles para el periodo actual.', 'warning') }}{% endif %}
+    {% if can_route('POST', (form_action)) %}<form class="form-stack" action="{{ form_action }}" method="post" novalidate>
+      {{ csrf_field(csrf_token) }}
+      {% if period_group %}
+        <div class="operation-summary" aria-label="Asociación histórica">
+          <div><span>Periodo</span><strong>{{ period_group.period.name }}</strong></div>
+          <div><span>Grupo</span><strong>{{ period_group.group.code }}{% if period_group.group.section_code %} — Sección: {{ period_group.group.section_code }}{% endif %}</strong></div>
+          <div><span>Carrera</span><strong>{{ period_group.group.career.acronym }}</strong></div>
+          <div><span>Nivel</span><strong>{{ period_group.group.level_number }}.º {{ 'Cuatrimestre' if period_group.group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre' }}</strong></div>
+          <div><span>Turno</span><strong>{{ period_group.group.shift }}</strong></div>
+        </div>
+      {% else %}
+        <div class="form-grid">
+          <label class="field-label">Periodo
+            <select name="period_id" required {% if not can_create %}disabled{% endif %}><option value="">Selecciona un periodo</option>{% if active_period %}<option value="{{ active_period.id }}" {% if form_data.period_id == active_period.id | string %}selected{% endif %}>{{ active_period.name }} — Periodo activo</option>{% endif %}</select>
+            <small>Las nuevas operaciones se registran únicamente en el periodo activo.</small>
+          </label>
+          <label class="field-label">Grupo
+            <select name="group_id" data-period-group-select required {% if not can_create %}disabled{% endif %}><option value="">Selecciona un grupo</option>{% for group in groups %}<option value="{{ group.id }}" data-career="{{ group.career.acronym }}" data-level="{{ group.level_number }}.º {{ 'Cuatrimestre' if group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre' }}" data-shift="{{ group.shift }}" {% if form_data.group_id == group.id | string %}selected{% endif %}>{{ group.code }}{% if group.section_code %} — Sección: {{ group.section_code }}{% endif %}</option>{% endfor %}</select>
+            <small>Se muestran únicamente grupos estructurales activos.</small>
+          </label>
+        </div>
+        <p class="form-info" data-period-group-info aria-live="polite">Selecciona un grupo para consultar su carrera, nivel y turno.</p>
+      {% endif %}
+      <input type="hidden" name="student_count" value="{{ form_data.student_count }}" />
+      <label class="check-field"><input type="checkbox" name="is_active" {% if form_data.is_active %}checked{% endif %} {% if not period_group and not can_create %}disabled{% endif %} /><span><strong>Grupo por periodo activo</strong><small>Los registros inactivos se conservan para el historial institucional.</small></span></label>
+      <div class="form-actions">{% if can_route('GET', '/admin/grupos-periodo') %}<a class="button button-ghost" href="/admin/grupos-periodo">Cancelar</a>{% endif %}<button class="button button-primary" type="submit" {% if not period_group and not can_create %}disabled{% endif %}>{{ submit_label }}</button></div>
+    </form>{% endif %}
+  </section>
+</main>
+{% endblock %}

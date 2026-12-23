@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, page_header with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell page-shell-narrow">
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/admin/evaluaciones/convocatorias">Convocatorias</a><span>/</span><strong>{{ form_title }}</strong></nav>
+{{ page_header('Evaluación docente', form_title, form_description) }}
+{% if errors %}{{ alert(errors|join(' '), 'error') }}{% endif %}
+{% if campaign and campaign.status == 'CLOSED' %}{{ alert('Convocatoria cerrada. Su configuración permanece protegida; crea otra para un nuevo periodo de participación.', 'warning') }}{% endif %}
+<section class="panel form-panel"><form class="form-stack" action="{{ form_action }}" method="post">
+{{ csrf_field(csrf_token) }}
+<div class="form-grid">
+<label class="field-label">Periodo<select name="period_id" required>{% for period in periods %}<option value="{{ period.id }}" {% if form_data.period_id == period.id|string %}selected{% endif %}>{{ period.name }}</option>{% endfor %}</select></label>
+<label class="field-label">Nombre<input name="name" maxlength="180" value="{{ form_data.name }}" required></label>
+<label class="field-label">Apertura · {{ campus_timezone }}<input type="datetime-local" name="starts_at" value="{{ form_data.starts_at }}" required></label>
+<label class="field-label">Cierre de nuevos ingresos · {{ campus_timezone }}<input type="datetime-local" name="ends_at" value="{{ form_data.ends_at }}" required></label>
+<label class="field-label field-full">Instrumento docente<select name="instrument_version_id"><option value="">Pendiente</option>{% for version in published_instrument_versions %}<option value="{{ version.id }}" {% if form_data.instrument_version_id == version.id|string %}selected{% endif %}>{{ version.instrument.name }} · V{{ version.version_number }}</option>{% endfor %}</select></label>
+</div>
+{% if common_entry_enabled %}
+<fieldset><legend>Grupos de acceso común</legend><label class="check-field"><input type="checkbox" name="entry_enabled" {% if extra.entry_enabled %}checked{% endif %}> Habilitar ingreso por matrícula en esta convocatoria</label>
+<div class="form-grid">{% for pg in groups %}<label class="check-field"><input type="checkbox" name="group_ids" value="{{ pg.id }}" {% if pg.id|string in extra.group_ids %}checked{% endif %}> {{ pg.group.code }}</label>{% endfor %}</div></fieldset>
+{% endif %}
+<div class="form-grid"><label class="field-label">Instrumento de coordinación<select name="coordinator_version_id"><option value="">Sin coordinación</option>{% for version in published_instrument_versions %}<option value="{{ version.id }}" {% if extra.coordinator_version_id == version.id|string %}selected{% endif %}>{{ version.instrument.name }} · V{{ version.version_number }}</option>{% endfor %}</select></label>
+<label class="field-label">Cobertura de coordinación<select name="coordinator_scope"><option value="GROUP" {% if extra.coordinator_scope == 'GROUP' %}selected{% endif %}>Grupo por periodo</option><option value="LEGACY_CAREER" {% if extra.coordinator_scope == 'LEGACY_CAREER' %}selected{% endif %}>Carrera y periodo · Legado</option></select></label></div>
+<label class="check-field"><input type="checkbox" name="comment_enabled" {% if extra.comment_enabled %}checked{% endif %}> Comentario general opcional · máximo 500 caracteres</label>
+<div class="form-actions"><a class="button button-ghost" href="/admin/evaluaciones/convocatorias">Volver</a>{% if not campaign or campaign.status != 'CLOSED' %}<button class="button button-primary" type="submit">Revisar configuración</button>{% endif %}</div>
+</form></section></main>
+{% endblock %}

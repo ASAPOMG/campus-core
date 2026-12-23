@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, empty_state, page_header with context %}
+{% set title = "Grupos - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span><strong>Grupos</strong></nav>
+  {{ page_header('Administración académica', 'Grupos', 'Organiza cada grupo por carrera, nivel académico y turno para reutilizarlo entre periodos.', 'Nuevo grupo', '/admin/grupos/nuevo') }}
+
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+
+  <div class="catalog-toolbar">
+    <div class="catalog-summary"><span>{{ active_groups }} activos</span><span>{{ groups | length }} {{ 'resultado' if search or selected_career_id else 'históricos' }}</span></div>
+    <form class="search-form catalog-filter-form" action="/admin/grupos" method="get" role="search">
+      <label class="sr-only" for="group-search">Buscar grupo</label>
+      <input id="group-search" type="search" name="search" value="{{ search }}" placeholder="Buscar por código" maxlength="80" />
+      <label class="sr-only" for="group-career-filter">Filtrar por carrera</label>
+      <select id="group-career-filter" name="career_id"><option value="">Todas las carreras</option>{% for career in careers %}<option value="{{ career.id }}" {% if selected_career_id == career.id | string %}selected{% endif %}>{{ career.acronym }}</option>{% endfor %}</select>
+      <button class="button button-ghost button-compact" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  {% if groups %}
+    <section class="table-wrap" aria-label="Listado de grupos">
+      <table class="data-table">
+        <thead><tr><th scope="col">Código</th><th scope="col">Carrera</th><th scope="col">Nivel</th><th scope="col">Turno</th><th scope="col">Sección</th><th scope="col">Estado</th><th scope="col" class="table-actions">Acciones</th></tr></thead>
+        <tbody>
+          {% for group in groups %}
+            <tr>
+              <td><span class="acronym">{{ group.code }}</span></td>
+              <td><strong>{{ group.career.acronym }}</strong><small class="table-detail">{{ group.career.name }}</small></td>
+              <td>{{ group.level_number }}.º {{ 'Cuatrimestre' if group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre' }}</td>
+              <td>{{ shift_labels[group.shift] }}</td>
+              <td>{{ group.section_code or "Sin sección" }}</td>
+              <td>{{ badge('Activo', 'success') if group.is_active else badge('Inactivo', 'neutral') }}</td>
+              <td class="table-actions"><div class="row-actions">
+                {% if can_route('GET', '/admin/grupos/' ~ (group.id) ~ '/editar') %}<a class="button button-ghost button-compact" href="/admin/grupos/{{ group.id }}/editar">Editar</a>{% endif %}
+                {% if group.is_active %}
+                  {% if can_route('POST', '/admin/grupos/' ~ (group.id) ~ '/desactivar') %}<form action="/admin/grupos/{{ group.id }}/desactivar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-ghost button-compact" type="submit">Desactivar</button></form>{% endif %}
+                {% else %}
+                  {% if can_route('POST', '/admin/grupos/' ~ (group.id) ~ '/activar') %}<form action="/admin/grupos/{{ group.id }}/activar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-secondary button-compact" type="submit">Activar</button></form>{% endif %}
+                {% endif %}
+              </div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% elif search or selected_career_id %}
+    <section class="panel empty-panel">{{ empty_state('No se encontraron grupos', 'Prueba con otro código o una carrera diferente.', 'Nuevo grupo', '/admin/grupos/nuevo') }}</section>
+  {% else %}
+    <section class="panel empty-panel">{{ empty_state('Aún no hay grupos registrados', 'Crea un grupo para dejar preparada la estructura académica.', 'Nuevo grupo', '/admin/grupos/nuevo') }}</section>
+  {% endif %}
+</main>
+{% endblock %}

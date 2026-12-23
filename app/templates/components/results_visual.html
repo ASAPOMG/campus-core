@@ -1,0 +1,68 @@
+{% from 'components/ui.html' import alert with context %}
+{% from 'components/results_analysis.html' import warnings with context %}
+{% macro heading(title, subtitle='') %}
+<header class="edc-heading"><div><p class="edc-eyebrow">Evaluación Docente</p><h1>{{ title }}</h1>{% if subtitle %}<p class="edc-subtitle">{{ subtitle }}</p>{% endif %}</div>{% if 'DEMO' in app_name | upper or 'prueba' in app_name | lower %}<span class="edc-demo-label">Datos sintéticos</span>{% endif %}</header>
+{% endmacro %}
+{% macro filters_form() %}
+<details class="edc-filter-shell" open data-mobile-result-filters><summary>Filtrar resultados <span aria-hidden="true">⌄</span></summary><section class="edc-filters" aria-label="Filtrar resultados"><form method="get" class="form-grid">
+<div class="form-field"><label for="period_id">Periodo</label><select id="period_id" name="period_id" required data-result-filter><option value="">Selecciona un periodo</option>{% for p in periods %}<option value="{{ p.id }}" {% if p.id == period_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+{% if report %}
+<div class="form-field"><label for="campaign_id">Campaña</label><select id="campaign_id" name="campaign_id" data-result-filter><option value="">Campaña más reciente</option>{% for c in report.campaigns | sort(attribute='id', reverse=true) %}<option value="{{ c.id }}" {% if filters.campaign_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="form-field"><label for="career_id">Carrera</label><select id="career_id" name="career_id" data-result-filter><option value="">Todas las carreras</option>{% for c in report.careers %}<option value="{{ c.id }}" {% if filters.career_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="form-field"><label for="period_group_id">Grupo</label><select id="period_group_id" name="period_group_id" data-result-filter><option value="">Todos los grupos</option>{% for g in report.groups if not filters.career_id or g.career_id == filters.career_id %}<option value="{{ g.id }}" {% if filters.period_group_id == g.id %}selected{% endif %}>{{ g.code }}</option>{% endfor %}</select></div>
+{% endif %}
+<div class="form-field"><label for="turn">Turno</label><select id="turn" name="turn"><option value="all" {% if view_filters.turn == 'all' %}selected{% endif %}>Todos los turnos</option>{% if report %}{% for code, label in report.shift_options %}<option value="{{ code }}" {% if view_filters.turn == code %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}</select></div>
+<div class="form-field"><label for="score_range">Rango de calificación</label><select id="score_range" name="score_range"><option value="all" {% if view_filters.score_range == 'all' %}selected{% endif %}>Todos</option><option value="lt7" {% if view_filters.score_range == 'lt7' %}selected{% endif %}>Menos de 7</option><option value="7_8" {% if view_filters.score_range == '7_8' %}selected{% endif %}>De 7 a menos de 8</option><option value="8_9" {% if view_filters.score_range == '8_9' %}selected{% endif %}>De 8 a menos de 9</option><option value="9_10" {% if view_filters.score_range == '9_10' %}selected{% endif %}>De 9 a 10</option></select></div>
+<div class="form-field"><label for="order">Orden</label><select id="order" name="order"><option value="name" {% if view_filters.order == 'name' %}selected{% endif %}>Nombre del docente</option><option value="score_desc" {% if view_filters.order == 'score_desc' %}selected{% endif %}>Mayor a menor</option><option value="score_asc" {% if view_filters.order == 'score_asc' %}selected{% endif %}>Menor a mayor</option></select></div>
+<button type="submit" class="button button-primary edc-filter-submit">Aplicar</button>
+<a class="edc-reset-filters" href="{{ result_url('/admin/evaluaciones/resultados/docentes',period_id=period_id,campaign_id='',career_id='',period_group_id='',subject_id='',version_id='',turn='all',score_range='all',selection='all',order='name',page=1) }}">Restablecer filtros</a>
+{% if report %}<details class="edc-advanced" {% if filters.subject_id or filters.version_id %}open{% endif %}><summary>Más filtros</summary><div class="edc-advanced-fields">
+{% for name, label, items in [('subject_id','Materia',report.subjects),('version_id','Instrumento / versión',report.versions)] %}<div class="form-field"><label for="{{ name }}">{{ label }}</label><select id="{{ name }}" name="{{ name }}"><option value="">Todas{% if name == 'version_id' %} (separadas){% endif %}</option>{% for item in items %}<option value="{{ item.id }}" {% if filters[name] == item.id %}selected{% endif %}>{{ item.name if item.name is defined else item.instrument ~ ' · V' ~ item.version_number }}</option>{% endfor %}</select></div>{% endfor %}
+ </div></details>{% endif %}
+</form></section></details>
+{% if view_filters and report %}<p class="edc-active-filters"><strong>Periodo:</strong> {{ report.period.name }}{% if report.selected_campaign %} · {{ report.selected_campaign.name }}{% endif %} · {% if report.active_filter_labels %}<strong>Filtros activos:</strong> {{ report.active_filter_labels | join(' · ') }}{% else %}Sin filtros adicionales activos{% endif %}</p>{% endif %}
+{% for error in errors %}{{ alert(error, 'error') }}{% endfor %}
+{% endmacro %}
+{% macro meter(row, domain) %}
+{% if row.position is not none %}<div class="edc-score-rail" aria-hidden="true" style="--score-position:{{ row.position }}"><span class="edc-score-fill"></span><span class="edc-score-pin"></span></div>{% endif %}
+{% endmacro %}
+{% macro result_label(row) %}{{ 'No comparable (escalas incompatibles)' if row.value is none and row.state == 'Escalas incompatibles' else row.formatted }}{% endmacro %}
+{% macro score_block(row, series, label) %}
+<div class="edc-score-block"><span class="edc-score-caption">{{ label }}</span><div class="edc-score-number">{% if row.value is not none %}<strong>{{ row.formatted }}</strong>{% if series.domain %}<span>/ {{ series.domain[1] }}</span>{% endif %}{% else %}<strong class="edc-no-score">{{ 'No comparable' if row.state == 'Escalas incompatibles' else 'Sin resultados' }}</strong>{% endif %}</div>{{ meter(row, series.domain) }}<span class="edc-score-context">{% if series.domain %}Escala {{ series.domain[0] }}–{{ series.domain[1] }} · {% endif %}{{ row.n }} {{ row.unit }}</span></div>
+{% endmacro %}
+{% macro assignment_list(card) %}
+<div class="edc-assignment-list">
+{% for a in card.selected_assignments %}<div class="edc-assignment"><div class="edc-assignment-context"><span class="edc-group-label">{{ a.group }}</span><h3>{{ a.subject }}</h3><span class="edc-assignment-career">{{ a.career }} · {{ {'TM':'Matutino','TV':'Vespertino','TS':'Sabatino'}.get(a.shift, 'Turno pendiente de validar') }}</span></div><div class="edc-assignment-grades">
+{% for panel in card.assignment_charts %}{% for row in panel.rows if row.id == a.id %}<div class="edc-assignment-grade">{% if card.series | length > 1 %}<small>{{ panel.version.instrument }} · V{{ panel.version.version_number }}</small>{% endif %}<strong>{{ result_label(row) }}</strong>{% if row.value is not none and panel.domain %}<span>/ {{ panel.domain[1] }}</span>{% endif %}{{ meter(row,panel.domain) }}</div>{% endfor %}{% endfor %}
+{% if not a.versions %}<span class="edc-empty-grade">Sin resultados</span>{% endif %}</div><a class="edc-detail-link" href="{{ result_url('/admin/evaluaciones/resultados/asignaciones/' ~ a.id) }}" aria-label="Ver preguntas de {{ a.subject }} en {{ a.group }}">Ver preguntas <span aria-hidden="true">→</span></a></div>{% endfor %}
+</div>
+{% endmacro %}
+{% macro teacher_card(card, expanded=false) %}
+<details class="edc-teacher-card" id="docente-{{ card.id }}" {% if expanded %}open{% endif %}>
+<summary><div class="edc-card-heading"><span class="edc-avatar" aria-hidden="true">{{ card.initials }}</span><div class="edc-card-identity"><h2>{{ card.name }}</h2><p>{{ card.careers | join(' · ') }}</p></div><span class="edc-expand-icon" aria-hidden="true">⌄</span></div>
+{% for series in card.series %}<div class="edc-card-series">{% if card.series | length > 1 %}<span class="edc-version-label">{{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</span>{% endif %}
+{{ score_block(series.headline,series,report.score_context) }}
+{% if report.filtered %}<div class="edc-global-reference"><span>General de la campaña</span><strong>{{ result_label(series.global_row) }}</strong></div>{% endif %}</div>{% else %}<div class="edc-card-series"><span class="edc-score-caption">{{ report.score_context }}</span><strong class="edc-no-score">Sin resultados</strong></div>{% endfor %}
+<div class="edc-card-footer"><span>{{ card.group_count }} {{ 'grupo' if card.group_count == 1 else 'grupos' }} · {{ card.subject_count }} {{ 'materia' if card.subject_count == 1 else 'materias' }}</span><span class="edc-expand-label">Materias y grupos <span aria-hidden="true">↗</span></span></div></summary>
+<div class="edc-card-expanded">
+<section class="edc-career-scores" aria-label="Calificación por carrera">
+<h3>Calificación por carrera</h3>
+<p class="muted">Promedio de las asignaciones comparables de cada carrera; cada materia y grupo tiene el mismo peso.</p>
+{% if report.filtered %}<p class="muted">Calculada con las materias y grupos de esta selección.</p>{% endif %}
+{% for career in card.career_scores %}<div class="edc-assignment"><div class="edc-assignment-context"><h3>{{ career.name }}</h3><span>{{ career.group_count }} {{ 'grupo' if career.group_count == 1 else 'grupos' }}</span></div><div class="edc-assignment-grades">
+{% for series in career.series %}<div class="edc-assignment-grade"><small>{{ 'Todos los turnos' if not filters.shift else 'Turno seleccionado' }} · {{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</small><strong>{{ result_label(series.score) }}</strong>{% if series.score.value is not none and series.domain %}<span>/ {{ series.domain[1] }}</span>{% endif %}<small>{{ series.score.n }} asignaciones comparables</small>{{ meter(series.score,series.domain) }}</div>{% else %}<span class="edc-empty-grade">Sin evaluaciones</span>{% endfor %}
+</div></div>
+<div class="table-wrap"><table class="data-table"><caption>{{ career.name }} · Resultados por turno y campaña</caption><thead><tr><th>Turno</th><th>Instrumento</th><th>Grupos evaluados</th><th>Promedio</th></tr></thead><tbody>
+{% for turn in career.turns %}{% if not turn.code %}<tr><th scope="row">{{ turn.label }}</th><td colspan="3">Sin promedio por turno</td></tr>
+{% else %}{% for series in turn.series %}<tr><th scope="row">{{ turn.label }}</th><td>{{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</td><td>{{ series.evaluated_groups }}</td><td>{{ result_label(series.score) }}</td></tr>
+{% else %}<tr><th scope="row">{{ turn.label }}</th><td colspan="3">Sin evaluaciones</td></tr>{% endfor %}{% endif %}{% endfor %}
+</tbody></table></div>{% endfor %}
+</section>
+{{ assignment_list(card) }}<a class="edc-profile-link" href="{{ result_url('/admin/evaluaciones/resultados/docentes/' ~ card.id) }}">Ver ficha completa <span aria-hidden="true">→</span></a></div>
+</details>
+{% endmacro %}
+{% macro technical_info() %}<details class="edc-technical"><summary>Información del resultado</summary><div>{{ warnings() }}
+{% for a in ([assignment] if assignment else teacher.selected_assignments if teacher else report.assignments) if a.selected and a.capture_states %}<p class="muted">{{ a.group }} · {{ a.subject }}: {{ a.capture_states | join(' · ') }}</p>{% endfor %}
+{% for v in report.versions if not filters.version_id or filters.version_id == v.id %}<p>{{ v.instrument }} · Versión {{ v.version_number }}</p>{% endfor %}
+{% if not assignment %}<div class="table-wrap"><table class="data-table"><caption>Calificaciones y alcance</caption><thead><tr><th scope="col">Docente</th><th scope="col">Instrumento y escala</th><th scope="col">Global del periodo</th><th scope="col">Selección</th></tr></thead><tbody>{% for c in ([report.focus_card] if report.focus_card else report.teacher_cards) %}{% for s in c.series %}<tr><th scope="row">{{ c.name }}</th><td>{{ s.version.instrument }} · V{{ s.version.version_number }} · {{ s.scale }}</td><td>{{ result_label(s.global_row) }} · {{ s.global_row.n }} asignaciones</td><td>{{ result_label(s.selected_row) }} · {{ s.selected_row.n }} asignaciones</td></tr>{% endfor %}{% endfor %}</tbody></table></div>{% endif %}
+<a href="{{ result_url('/admin/evaluaciones/resultados') }}">Consultar detalle por campaña</a></div></details>{% endmacro %}

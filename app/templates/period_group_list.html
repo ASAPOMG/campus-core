@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, empty_state, page_header with context %}
+{% set title = "Grupos por periodo - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span><strong>Grupos por periodo</strong></nav>
+  {{ page_header('Operación académica', 'Grupos por periodo', 'Registra el estado operativo de cada grupo dentro de un periodo académico.', 'Nuevo grupo por periodo', '/admin/grupos-periodo/nuevo') }}
+
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+
+  <div class="catalog-toolbar">
+    <div class="catalog-summary"><span>{{ active_count }} activos</span><span>{{ period_groups | length }} {{ 'resultado' if search or selected_period_id or selected_career_id else 'históricos' }}</span></div>
+    <form class="search-form catalog-filter-form period-group-filter-form" action="/admin/grupos-periodo" method="get" role="search">
+      <label class="sr-only" for="period-group-search">Buscar grupo</label>
+      <input id="period-group-search" type="search" name="search" value="{{ search }}" placeholder="Buscar por código" maxlength="80" />
+      <label class="sr-only" for="period-group-period-filter">Filtrar por periodo</label>
+      <select id="period-group-period-filter" name="period_id"><option value="">Todos los periodos</option>{% for period in periods %}<option value="{{ period.id }}" {% if selected_period_id == period.id | string %}selected{% endif %}>{{ period.name }}</option>{% endfor %}</select>
+      <label class="sr-only" for="period-group-career-filter">Filtrar por carrera</label>
+      <select id="period-group-career-filter" name="career_id"><option value="">Todas las carreras</option>{% for career in careers %}<option value="{{ career.id }}" {% if selected_career_id == career.id | string %}selected{% endif %}>{{ career.acronym }}</option>{% endfor %}</select>
+      <button class="button button-ghost button-compact" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  {% if period_groups %}
+    <section class="table-wrap" aria-label="Listado de grupos por periodo">
+      <table class="data-table">
+        <thead><tr><th scope="col">Periodo</th><th scope="col">Grupo</th><th scope="col">Carrera</th><th scope="col">Nivel</th><th scope="col">Turno</th><th scope="col">Estado</th><th scope="col" class="table-actions">Acciones</th></tr></thead>
+        <tbody>
+          {% for period_group in period_groups %}
+            <tr>
+              <td><strong>{{ period_group.period.name }}</strong></td>
+              <td><span class="acronym">{{ period_group.group.code }}{% if period_group.group.section_code %} — Sección: {{ period_group.group.section_code }}{% endif %}</span></td>
+              <td>{{ period_group.group.career.acronym }}</td>
+              <td>{{ period_group.group.level_number }}.º {{ 'Cuatrimestre' if period_group.group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre' }}</td>
+              <td>{{ period_group.group.shift }}</td>
+              <td>{{ badge('Activo', 'success') if period_group.is_active else badge('Inactivo', 'neutral') }}</td>
+              <td class="table-actions"><div class="row-actions">
+                {% if can_route('GET', '/admin/grupos-periodo/' ~ (period_group.id) ~ '/editar') %}<a class="button button-ghost button-compact" href="/admin/grupos-periodo/{{ period_group.id }}/editar">Editar</a>{% endif %}
+                {% if period_group.is_active %}
+                  {% if can_route('POST', '/admin/grupos-periodo/' ~ (period_group.id) ~ '/desactivar') %}<form action="/admin/grupos-periodo/{{ period_group.id }}/desactivar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-ghost button-compact" type="submit">Desactivar</button></form>{% endif %}
+                {% else %}
+                  {% if can_route('POST', '/admin/grupos-periodo/' ~ (period_group.id) ~ '/activar') %}<form action="/admin/grupos-periodo/{{ period_group.id }}/activar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-secondary button-compact" type="submit">Activar</button></form>{% endif %}
+                {% endif %}
+              </div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% elif search or selected_period_id or selected_career_id %}
+    <section class="panel empty-panel">{{ empty_state('No se encontraron grupos por periodo', 'Prueba con otros filtros o registra una nueva operación.', 'Nuevo grupo por periodo', '/admin/grupos-periodo/nuevo') }}</section>
+  {% else %}
+    <section class="panel empty-panel">{{ empty_state('Aún no hay grupos registrados en un periodo', 'Selecciona el periodo activo y registra cada grupo operativo.', 'Nuevo grupo por periodo', '/admin/grupos-periodo/nuevo') }}</section>
+  {% endif %}
+</main>
+{% endblock %}

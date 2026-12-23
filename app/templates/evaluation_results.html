@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header, alert, empty_state with context %}
+{% set title = 'Resultados de Evaluación Docente - ' ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/evaluation">Evaluación Docente</a><span>/</span><strong>Resultados</strong></nav>
+  {{ page_header('Evaluación Docente', 'Resultados agregados', 'Sesiones finalizadas y evaluaciones completadas por docente y materia.') }}
+  <div class="page-actions"><a class="button button-secondary" href="/admin/evaluaciones/resultados/docentes">Panorama docente por periodo</a></div>
+  {% for error in errors %}{{ alert(error, 'error') }}{% endfor %}
+  <form method="get" action="/admin/evaluaciones/resultados" class="form-grid">
+    <div class="form-field"><label for="campaign_id">Campaña</label><select id="campaign_id" name="campaign_id" required><option value="">Selecciona una campaña</option>{% for item in campaigns %}<option value="{{ item.id }}" {% if campaign_id == item.id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+    {% if campaign_id and groups %}
+    <div class="form-field"><label for="period_group_id">Grupo</label><select id="period_group_id" name="period_group_id" required><option value="">Selecciona un grupo</option>{% for item in groups %}<option value="{{ item.id }}" {% if period_group_id == item.id %}selected{% endif %}>{{ item.code }}</option>{% endfor %}</select></div>
+    <div class="form-field"><label for="version_id">Versión del instrumento</label><select id="version_id" name="version_id" required><option value="">Selecciona una versión</option>{% for item in versions %}<option value="{{ item.id }}" {% if version_id == item.id %}selected{% endif %}>Versión {{ item.version_number }} · {{ item.id }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="form-actions"><button class="button button-primary" type="submit">{{ 'Consultar resultados' if groups else 'Seleccionar campaña' }}</button><a class="button button-ghost" href="/admin/evaluaciones/resultados">Limpiar filtros</a></div>
+  </form>
+  {% if report %}
+  <div class="catalog-summary"><strong>{{ report.campaign }} · {{ report.group }} · Versión {{ report.version }}</strong><span>Sesiones completadas: {{ report.completed_sessions }}</span><span>Evaluaciones completadas: {{ report.completed_blocks }}</span></div>
+  {% if report.rows %}
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Docente / materia</th><th>Evaluaciones completadas</th><th>Pregunta</th><th>Escala</th><th>Respuestas numéricas</th><th>Promedio</th><th>Denominador</th></tr></thead><tbody>
+  {% for row in report.rows %}<tr><td><strong>{{ row.teacher }}</strong><span class="table-detail">{{ row.subject }}</span></td><td>{{ row.completed_blocks }}</td><td>{{ row.display_order }}. {{ row.question }}</td><td>{{ row.scale }}</td><td>{{ row.denominator }}</td><td>{{ '%.2f' | format(row.average) if row.average is not none else 'Sin respuestas' }}</td><td>{{ row.denominator }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <section class="form-info"><h2>Escalas utilizadas</h2><ul>{% for name, label, value in report.scales %}<li>{{ name }}: {{ label }}{% if value is not none %} ({{ value }}){% else %} (sin valor numérico){% endif %}</li>{% endfor %}</ul></section>
+  {% else %}{{ empty_state('Sin respuestas', 'No hay evaluaciones completadas para esta selección.') }}{% endif %}
+  {% else %}{{ empty_state('Selecciona el contexto', 'Campaña, grupo y versión del instrumento.') }}{% endif %}
+</main>
+{% endblock %}

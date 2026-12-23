@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, csrf_field, page_header with context %}
+{% set title = form_title ~ " - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/materias') %}<a href="/admin/materias">Materias</a>{% endif %}<span>/</span><strong>{{ 'Nueva' if not subject else 'Editar' }}</strong></nav>
+  {{ page_header('Administración académica', form_title, form_description) }}
+  <section class="panel form-panel">{% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}{% if can_route('POST', (form_action)) %}<form class="form-stack" action="{{ form_action }}" method="post" novalidate>{{ csrf_field(csrf_token) }}<div class="form-grid"><label class="field-label field-full">Nombre de la materia<input type="text" name="name" value="{{ form_data.name }}" maxlength="160" required autocomplete="off" aria-describedby="subject-name-help" /><small id="subject-name-help">Conserva el nombre institucional, incluidos acentos.</small></label><label class="field-label field-full">Clave institucional <small>Opcional mientras no exista una clave oficial.</small><input type="text" name="code" value="{{ form_data.code }}" maxlength="32" autocomplete="off" /></label></div><label class="check-field"><input type="checkbox" name="is_active" {% if form_data.is_active %}checked{% endif %} /><span><strong>Materia activa</strong><small>Las materias inactivas se conservan para mantener su historial en los planes.</small></span></label><div class="form-actions">{% if can_route('GET', '/admin/materias') %}<a class="button button-ghost" href="/admin/materias">Cancelar</a>{% endif %}<button class="button button-primary" type="submit">{{ submit_label }}</button></div></form>{% endif %}</section>
+</main>
+{% endblock %}

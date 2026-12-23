@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import csrf_field, badge, alert with context %}
+{% block content %}<main class="page-shell">
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/evaluation">Evaluación Docente</a><span>/</span><strong>Accesos</strong></nav>
+<header class="page-header"><h1>Accesos por matrícula declarada</h1><a class="button button-secondary" href="/evaluar/c/{{ campaign_id }}">Entrada común</a></header>
+{% if error %}{{ alert(error,'error') }}{% endif %}
+{% if replacement_url %}<section class="panel"><h2>Nuevo acceso preparado</h2><p>Entrega este enlace sólo al participante correspondiente. El acceso anterior quedó invalidado.</p><a href="{{ replacement_url }}">Abrir acceso de reemplazo</a></section>{% endif %}
+<form action="/admin/evaluaciones/participaciones/buscar" method="post" class="search-form">{{ csrf_field(csrf_token) }}<input type="hidden" name="campaign_id" value="{{ campaign_id }}"><label for="lookup">Localizar matrícula declarada</label><input id="lookup" name="number" type="text" inputmode="numeric" maxlength="20" required autocomplete="off"><button class="button button-secondary" type="submit">Buscar</button></form>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Participación</th><th>Grupo</th><th>Estado</th><th>Reemplazo autorizado</th></tr></thead><tbody>
+{% for participation,attempt,session in rows %}<tr><td>#{{ participation.id }}</td><td>{{ session.period_group.group.code }}</td><td>{{ badge(session.status,'success' if session.status=='COMPLETED' else 'neutral') }}</td><td>
+{% if session.status!='COMPLETED' %}<form action="/admin/evaluaciones/participaciones/{{ participation.id }}/reemplazar" method="post">{{ csrf_field(csrf_token) }}<input type="hidden" name="attempt_id" value="{{ attempt.id }}">
+<label class="sr-only" for="group-{{ participation.id }}">Grupo del reemplazo</label><select id="group-{{ participation.id }}" name="group_id" required>{% for group in groups %}<option value="{{ group.id }}" {% if group.id==session.period_group_id %}selected{% endif %}>{{ group.group.code }}</option>{% endfor %}</select>
+<label class="sr-only" for="reason-{{ participation.id }}">Motivo</label><select id="reason-{{ participation.id }}" name="reason" required><option value="">Motivo del reemplazo</option>{% for code,label in reasons.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select><button class="button button-danger button-compact" type="submit">Invalidar y reemplazar</button></form>{% else %}Cerrada permanentemente{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">No hay accesos que mostrar.</td></tr>{% endfor %}
+</tbody></table></div></main>{% endblock %}

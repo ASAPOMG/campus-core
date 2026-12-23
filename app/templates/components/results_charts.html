@@ -1,0 +1,23 @@
+{% macro result_charts(panels, title) %}
+<section class="results-charts" aria-label="{{ title }}"><h2>{{ title }}</h2>
+{% for panel in panels %}
+<section class="result-chart-panel">
+<h3>{{ panel.version.instrument }} · Versión {{ panel.version.version_number }} · {{ panel.scale }}</h3>
+<p class="muted">{% if panel.domain %}Rango de opciones numéricas activas: {{ panel.domain[0] }}–{{ panel.domain[1] }}{% else %}Rango numérico no determinable{% endif %}. Las versiones y escalas se presentan por separado.</p>
+<div class="dot-plot" aria-hidden="true">
+{% for row in panel.rows %}<div class="dot-row"><span class="dot-label">{{ row.label }}<small>{{ row.scope }}</small></span><div class="dot-axis">{% if row.position is not none %}<span class="dot-point{% if row.scope == 'Selección' %} dot-selection{% endif %}" style="--dot-position: {{ row.position }}"></span>{% endif %}</div><span>{{ row.formatted }}<small>{{ row.state }} · N={{ row.n }} {{ row.unit }}</small></span></div>{% endfor %}
+{% if panel.domain %}<div class="dot-ticks"><span>{{ panel.domain[0] }}</span><span>{{ panel.domain[1] }}</span></div>{% endif %}
+</div>
+<div class="table-wrap"><table class="data-table"><caption>{{ panel.version.instrument }} · V{{ panel.version.version_number }} · {{ panel.scale }}: valores y denominadores</caption><thead><tr><th scope="col">Elemento</th><th scope="col">Alcance</th><th scope="col">Resultado</th><th scope="col">Estado</th><th scope="col">Denominador</th></tr></thead><tbody>
+{% for row in panel.rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.scope }}</td><td>{{ row.formatted }}</td><td>{{ row.state }}</td><td>{{ row.n }} {{ row.unit }}</td></tr>{% endfor %}
+</tbody></table></div>
+</section>{% else %}<p class="muted">Sin resultados con versión capturada para representar.</p>{% endfor %}
+</section>
+{% endmacro %}
+
+{% macro indicators(totals, title) %}
+<section aria-label="{{ title }}"><h2>{{ title }}</h2><dl class="results-indicators">
+{% for key, label in [('teachers','Docentes'),('assignments','Asignaciones identificadas'),('numeric','Con respuestas numéricas'),('comparable','Con nota comparable'),('without_numeric','Sin resultado numérico'),('unversioned','Sin versión capturada'),('blocks','Bloques completados'),('answers','Respuestas numéricas'),('sessions','Sesiones con bloques')] %}
+<div><dt>{{ label }}</dt><dd>{{ totals[key] }}</dd></div>{% endfor %}
+</dl><p class="muted">Asignaciones contadas por identidad, sin sumar versiones como asignaciones distintas. Las sesiones no representan estudiantes únicos.</p></section>
+{% endmacro %}

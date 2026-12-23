@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, csrf_field, page_header with context %}
+{% set title = form_title ~ " - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/grupos') %}<a href="/admin/grupos">Grupos</a>{% endif %}<span>/</span><strong>{{ 'Nuevo' if not group else 'Editar' }}</strong></nav>
+  {{ page_header('Administración académica', form_title, form_description) }}
+
+  <section class="panel form-panel">
+    {% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}
+    {% if can_route('POST', (form_action)) %}<form class="form-stack" action="{{ form_action }}" method="post" novalidate>
+      {{ csrf_field(csrf_token) }}
+      <div class="form-grid">
+        <label class="field-label field-full">Carrera
+          <select name="career_id" required aria-describedby="group-career-help"><option value="">Selecciona una carrera</option>{% for career in careers %}<option value="{{ career.id }}" {% if form_data.career_id == career.id | string %}selected{% endif %}>{{ career.acronym }} — {{ career.name }}</option>{% endfor %}</select>
+          <small id="group-career-help">Sólo se muestran carreras activas.</small>
+        </label>
+        <label class="field-label">Nivel académico
+          <select name="level_number" required aria-describedby="group-level-help"><option value="">Selecciona un nivel</option>{% for level in range(1, max_levels + 1) %}<option value="{{ level }}" {% if form_data.level_number == level | string %}selected{% endif %}>{{ level }}.º nivel</option>{% endfor %}</select>
+          <small id="group-level-help">El límite se valida según la carrera elegida al guardar.</small>
+        </label>
+        <label class="field-label">Turno
+          <select name="shift" required>{% for code, label in shift_labels.items() %}<option value="{{ code }}" {% if form_data.shift == code %}selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select>
+        </label>
+        <label class="field-label">Sección
+          <select name="section_code">{% for code, label in section_labels.items() %}<option value="{{ code }}" {% if form_data.section_code == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <small>Sin sección conserva los grupos existentes. UNO, DOS y TRES identifican grupos distintos.</small>
+        </label>
+      </div>
+      {% if group %}<p class="form-generated-code">Código institucional generado: <strong>{{ group.code }}</strong>. Se recalculará al guardar si cambia la carrera, nivel, turno o sección.</p>{% else %}<p class="form-generated-code">El código institucional se generará automáticamente al guardar.</p>{% endif %}
+      {% if current_career and has_active_plan %}<p class="form-info">Este grupo podrá utilizar el plan de estudios vigente de {{ current_career.acronym }}. No se asignarán materias automáticamente.</p>{% endif %}
+      <label class="check-field"><input type="checkbox" name="is_active" {% if form_data.is_active %}checked{% endif %} /><span><strong>Grupo activo</strong><small>Los grupos inactivos se conservan para el historial institucional.</small></span></label>
+      <div class="form-actions">{% if can_route('GET', '/admin/grupos') %}<a class="button button-ghost" href="/admin/grupos">Cancelar</a>{% endif %}<button class="button button-primary" type="submit">{{ submit_label }}</button></div>
+    </form>{% endif %}
+  </section>
+</main>
+{% endblock %}

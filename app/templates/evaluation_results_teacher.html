@@ -1,0 +1,10 @@
+{% extends 'evaluation_results_base.html' %}
+{% from 'components/results_visual.html' import heading, filters_form, teacher_card, technical_info with context %}
+{% from 'components/ui.html' import empty_state with context %}
+{% set title = 'Ficha docente - ' ~ app_name %}
+{% block results_content %}
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="{{ result_url('/admin/evaluaciones/resultados/docentes') }}">Docentes</a><span>Ficha docente</span></nav>
+{{ heading(teacher.name if teacher else 'Ficha docente',report.period.name if report else '') }}{{ filters_form() }}
+{% if teacher_outside_rank %}<p class="edc-active-filters" role="status">Este docente no está dentro del rango mostrado; se presenta su ficha con los filtros académicos aplicados.</p>{% endif %}
+{% if report and report.focus_card %}<div class="edc-teacher-grid edc-single-card">{{ teacher_card(report.focus_card,expanded=true) }}</div>{{ technical_info() }}{% elif report %}{{ empty_state('Sin materias en esta selección','Prueba con otra carrera o grupo.') }}{% endif %}
+{% endblock %}

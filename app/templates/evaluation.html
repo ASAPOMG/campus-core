@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header with context %}
+{% set title = 'Evaluación Docente - ' ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación"><strong>Evaluación Docente</strong></nav>
+  {{ page_header('Módulo institucional', 'Evaluación Docente', 'Campañas, instrumentos, sesiones anónimas y resultados agregados.') }}
+  <div class="page-actions">
+    {% if can_route('GET', '/admin/evaluaciones/resultados/docentes') %}<a class="button button-primary" href="/admin/evaluaciones/resultados/docentes">Resultados docentes</a>{% endif %}
+    {% if can_route('GET', '/admin/evaluaciones/instrumentos') %}<a class="button button-secondary" href="/admin/evaluaciones/instrumentos">Instrumentos</a>{% endif %}
+    {% if can_route('GET', '/admin/evaluaciones/convocatorias') %}<a class="button button-secondary" href="/admin/evaluaciones/convocatorias">Convocatorias</a>{% endif %}
+    {% if can_route('GET', '/admin/evaluaciones/sesiones') %}<a class="button button-secondary" href="/admin/evaluaciones/sesiones">Preparar sesiones</a>{% endif %}
+    {% if can_route('GET', '/admin/evaluaciones/resultados') %}<a class="button button-ghost" href="/admin/evaluaciones/resultados">Detalle por campaña</a>{% endif %}
+  </div>
+</main>
+{% endblock %}

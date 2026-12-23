@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, page_header with context %}
+{% set title = period_group.group.code ~ " - Carga académica - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/carga-academica') %}<a href="/admin/carga-academica">Carga académica</a>{% endif %}<span>/</span><strong>{{ period_group.group.code }}</strong></nav>
+  {{ page_header('Carga académica', period_group.group.code ~ ' · ' ~ period_group.period.name, period_group.group.career.acronym ~ ' · ' ~ period_group.group.level_number ~ '.º ' ~ ('Cuatrimestre' if period_group.group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre')) }}
+
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+  {% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}
+  {% if not period_group.period.is_active %}{{ alert('Esta es una carga histórica. Puedes consultarla y corregir sus asignaciones, pero no preparar nuevas materias.', 'warning') }}{% endif %}
+
+  <section class="load-summary" aria-label="Resumen de carga académica">
+    <div><span>Materias esperadas</span><strong>{{ summary.expected_subjects }}</strong></div>
+    <div><span>Preparadas</span><strong>{{ summary.prepared_subjects }}</strong></div>
+    <div><span>Asignadas</span><strong>{{ summary.assigned_subjects }}</strong></div>
+    <div><span>Pendientes</span><strong>{{ summary.pending_subjects }}</strong></div>
+    <div><span>Horas semanales</span><strong>{{ summary.weekly_hours }}</strong></div>
+  </section>
+
+  <section class="panel load-detail-panel">
+    <div class="panel-heading"><div><p class="eyebrow">Materias del grupo</p><h2>Asignaciones docentes</h2></div>{% if summary.is_complete %}{{ badge('Carga completa', 'success') }}{% elif summary.prepared_subjects %}{{ badge('Carga pendiente', 'warning') }}{% else %}{{ badge('Sin preparar', 'neutral') }}{% endif %}</div>
+    {% if can_prepare %}
+      {% if can_route('POST', '/admin/carga-academica/' ~ (period_group.id) ~ '/preparar') %}<form class="load-prepare-form" action="/admin/carga-academica/{{ period_group.id }}/preparar" method="post">{{ csrf_field(csrf_token) }}<p>{% if summary.prepared_subjects %}Completa las materias faltantes desde el Plan de Estudios vigente sin eliminar la carga existente.{% else %}Genera las materias del nivel desde el Plan de Estudios vigente. Se crearán inicialmente como pendientes.{% endif %}</p><button class="button button-secondary" type="submit">{{ 'Completar carga desde Plan de Estudios' if summary.prepared_subjects else 'Preparar carga desde Plan de Estudios' }}</button></form>{% endif %}
+    {% endif %}
+
+    {% if assignments %}
+      <section class="table-wrap load-assignment-table" aria-label="Asignaciones académicas">
+        <table class="data-table">
+          <thead><tr><th scope="col">Materia</th><th scope="col">Docente</th><th scope="col">Horas</th><th scope="col">Estado</th><th scope="col" class="table-actions">Guardar</th></tr></thead>
+          <tbody>
+            {% for assignment in assignments %}
+              {% set assignment_status = status_for(assignment) %}
+              <tr>
+                <td><strong>{{ assignment.subject.name }}</strong></td>
+                <td>{% if can_edit_assignments %}<form id="assignment-{{ assignment.id }}" action="/admin/carga-academica/{{ period_group.id }}/asignaciones/{{ assignment.id }}" method="post">{{ csrf_field(csrf_token) }}<label class="sr-only" for="teacher-{{ assignment.id }}">Docente de {{ assignment.subject.name }}</label><select id="teacher-{{ assignment.id }}" name="teacher_id"><option value="">Sin docente / Por asignar</option>{% for teacher in teachers if teacher.is_active or teacher.id == assignment.teacher_id %}<option value="{{ teacher.id }}" {% if assignment.teacher_id == teacher.id %}selected{% endif %}>{{ teacher.full_name }}{% if not teacher.is_active %} · Inactivo{% endif %}</option>{% endfor %}</select></form>{% else %}{{ assignment.teacher.full_name if assignment.teacher else "Por asignar" }}{% endif %}</td>
+                <td>{% if can_edit_assignments %}<label class="sr-only" for="hours-{{ assignment.id }}">Horas semanales de {{ assignment.subject.name }}</label><input id="hours-{{ assignment.id }}" form="assignment-{{ assignment.id }}" name="weekly_hours" type="number" min="1" value="{{ assignment.weekly_hours if assignment.weekly_hours is not none else '' }}" placeholder="Sin horas" />{% else %}{{ assignment.weekly_hours if assignment.weekly_hours is not none else "Sin horas" }}{% endif %}</td>
+                <td>{% if can_edit_assignments %}<label class="assignment-status-toggle"><input form="assignment-{{ assignment.id }}" type="checkbox" name="is_active" {% if assignment.is_active %}checked{% endif %} /><span>{{ badge(assignment_status, 'success' if assignment_status == 'Asignada' else 'warning' if assignment_status == 'Pendiente' else 'neutral') }}</span></label>{% else %}{{ assignment_status }}{% endif %}</td>
+                <td class="table-actions">{% if can_edit_assignments %}<button form="assignment-{{ assignment.id }}" class="button button-primary button-compact" type="submit">Guardar</button>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% elif not can_prepare %}
+      <p class="load-empty-note">No hay materias preparadas para esta carga histórica.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

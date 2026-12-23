@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<main class="page-shell page-shell-narrow">
+<nav class="breadcrumb"><a href="/admin/evaluaciones/convocatorias">Convocatorias</a> / Grupos</nav>
+<header class="page-header"><h1>Grupos de la convocatoria</h1><p>{{ campaign.name }}</p></header>
+{% for error in errors %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endfor %}
+{% if request.query_params.get('success') == '1' %}<div class="alert alert-success" role="status">Alcance actualizado correctamente.</div>{% endif %}
+<form method="post" class="form-grid">
+{% from 'components/ui.html' import csrf_field with context %}{{ csrf_field(csrf_token) }}
+<fieldset class="field-full"><legend>Grupos habilitados</legend>
+{% for group in groups %}<label class="check-field"><input type="checkbox" name="group_ids" value="{{ group.id }}" {% if group.id in selected %}checked{% endif %}><strong>{{ group.group.code }}</strong></label>{% else %}<p>No hay grupos activos en este periodo.</p>{% endfor %}
+</fieldset>
+<label class="check-field field-full"><input type="checkbox" name="enabled" {% if enabled %}checked{% endif %}><strong>Habilitar acceso común a los grupos seleccionados</strong></label>
+<div class="form-actions field-full"><button class="button button-primary" type="submit">Guardar alcance</button><a class="button button-secondary" href="/admin/evaluaciones/convocatorias">Volver</a></div>
+</form>
+</main>
+{% endblock %}

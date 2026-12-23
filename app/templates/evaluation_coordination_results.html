@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header, alert, empty_state with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}<main class="page-shell">
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/evaluation">Evaluación Docente</a><span>/</span><strong>Resultados de coordinación</strong></nav>
+{{ page_header('Evaluación docente', 'Resultados de coordinación', 'Resultados agregados por convocatoria, versión y escala.') }}
+{% if errors %}{{ alert(errors|join(' '), 'error') }}{% endif %}
+<form class="form-grid coordination-results-filters" method="get"><label class="field-label">Convocatoria<select name="campaign_id" required><option value="">Seleccionar</option>{% for c in campaigns %}<option value="{{ c.id }}" {% if campaign_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label><label class="field-label">Versión<select name="version_id"><option value="">Seleccionar</option>{% for v in versions %}<option value="{{ v.id }}" {% if version_id == v.id %}selected{% endif %}>{{ v.instrument.name }} · V{{ v.version_number }}</option>{% endfor %}</select></label><button class="button button-primary" type="submit">Consultar</button></form>
+{% if rows %}<div class="kpi-grid">{% for row in rows %}<article class="kpi-card"><h2>{{ people[row.coordinator_id].full_name }}</h2><p class="kpi-value">{{ row.formatted_score }}</p><p>{{ scales[row.scale_id].name }}</p><p>{{ row.response_count }} {{ 'bloque completo' if row.response_count == 1 else 'bloques completos' }} · {{ row.question_count }} preguntas</p></article>{% endfor %}</div>{% else %}{{ empty_state('Sin resultados para esta selección', 'Selecciona una convocatoria y una versión con evaluaciones completadas.') }}{% endif %}
+</main>{% endblock %}

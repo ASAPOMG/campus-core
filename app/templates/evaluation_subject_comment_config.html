@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import page_header,csrf_field with context %}
+{% block content %}<main class="page-shell page-shell-narrow">
+{{ page_header('Convocatoria','Comentarios por asignatura',campaign.name) }}
+<p>{{ notice_text }}</p><p class="form-help">Aviso: {{ notice_version }}</p>
+{% if editable %}
+  {% if not available %}<p role="status">Deshabilitado: aviso pendiente de ratificación o función no habilitada.</p>{% endif %}
+  <form method="post" class="form-stack">
+    {{ csrf_field(csrf_token) }}<input type="hidden" name="state_token" value="{{ state_token }}">
+    <label class="check-field"><input type="checkbox" name="enabled" value="1" {% if enabled %}checked{% endif %} {% if not available %}disabled{% endif %}>Habilitar el comentario opcional por asignatura para nuevas sesiones de esta convocatoria.</label>
+    <div class="form-actions"><button class="button button-primary" type="submit">Guardar configuración</button></div>
+  </form>
+{% else %}<p role="status">Configuración cerrada: la convocatoria no es un borrador sin sesiones.</p>{% endif %}
+</main>{% endblock %}

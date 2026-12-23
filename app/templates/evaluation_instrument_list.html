@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, empty_state, page_header with context %}
+{% set title = "Instrumentos - " ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/evaluation') %}<a href="/evaluation">Evaluación Docente</a>{% endif %}<span>/</span><strong>Instrumentos</strong></nav>
+  {{ page_header('Evaluación docente', 'Instrumentos', 'Configura versiones independientes antes de asociarlas a una convocatoria.', 'Nuevo instrumento', '/admin/evaluaciones/instrumentos/nuevo') }}
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+  {% if instruments %}
+  <section class="table-wrap"><table class="data-table"><thead><tr><th>Instrumento</th><th>Versiones</th><th>Estado</th><th class="table-actions">Acciones</th></tr></thead><tbody>
+    {% for instrument in instruments %}{% set published = instrument.versions | selectattr('status', 'equalto', 'PUBLISHED') | list %}
+    <tr><td><strong>{{ instrument.name }}</strong>{% if instrument.description %}<span class="table-detail">{{ instrument.description }}</span>{% endif %}</td><td>{{ instrument.versions | length }}<span class="table-detail">{{ published | length }} publicada{{ '' if published | length == 1 else 's' }}</span></td><td>{{ badge('Activo' if instrument.is_active else 'Inactivo', 'success' if instrument.is_active else 'neutral') }}</td><td class="table-actions">{% if can_route('GET', '/admin/evaluaciones/instrumentos/' ~ (instrument.id)) %}<a class="button button-ghost button-compact" href="/admin/evaluaciones/instrumentos/{{ instrument.id }}">Ver versiones</a>{% endif %}</td></tr>
+    {% endfor %}
+  </tbody></table></section>
+  {% else %}<section class="panel empty-panel">{{ empty_state('Aún no hay instrumentos', 'Crea un instrumento lógico para comenzar su primera versión en borrador.', 'Nuevo instrumento', '/admin/evaluaciones/instrumentos/nuevo') }}</section>{% endif %}
+</main>
+{% endblock %}

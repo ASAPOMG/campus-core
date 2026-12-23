@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header, empty_state with context %}
+{% block section_name %}Consulta privada{% endblock %}
+{% block content %}
+<main class="page-shell">
+{{ page_header('Consulta privada', 'Comentarios por asignatura', '') }}
+<p class="alert alert-warning" role="note">El contexto corresponde al bloque evaluado. La opinión puede contener datos personales y no constituye por sí sola un hecho comprobado. No debe distribuirse a terceros.</p>
+<a href="/admin/evaluaciones/comentarios">Comentarios generales</a>
+<form class="form-stack form-panel" method="get">
+  <label class="field-label" for="campaign">Convocatoria
+    <select id="campaign" name="campaign_id" required>
+      <option value="">Seleccionar</option>
+      {% for c in campaigns %}<option value="{{ c.id }}" {% if c.id == campaign_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="form-actions"><button class="button button-primary" type="submit">Consultar</button></div>
+</form>
+{% if campaign_id %}
+  {% for c in comments %}<article class="private-comment"><h2>{{ c.subject }}</h2><p>Docente: {{ c.teacher }}</p><p>{{ c.comment }}</p></article>
+  {% else %}{{ empty_state('Sin comentarios disponibles', '') }}{% endfor %}
+  <nav class="pagination" aria-label="Paginación">
+    {% if page > 1 %}<a href="?campaign_id={{ campaign_id }}&amp;page={{ page - 1 }}">Anterior</a>{% endif %}
+    <span>Página {{ page }} de {{ pages }}</span>
+    {% if page < pages %}<a href="?campaign_id={{ campaign_id }}&amp;page={{ page + 1 }}">Siguiente</a>{% endif %}
+  </nav>
+{% endif %}
+</main>
+{% endblock %}

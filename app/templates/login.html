@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import csrf_field with context %}
+{% set title = "Iniciar sesión - " ~ app_name %}
+
+{% block section_name %}Acceso institucional{% endblock %}
+
+{% block content %}
+<main class="login-shell">
+  <section class="login-panel">
+    <div class="login-heading"><p class="eyebrow">Acceso institucional</p><h1>Bienvenido a {{ app_name }}</h1><p>Ingresa con tus credenciales para continuar.</p></div>
+    <form class="form-stack" action="/login" method="post">
+      {{ csrf_field(login_csrf_token) }}
+      <label class="field-label">Correo institucional<input type="email" name="email" autocomplete="email" required /></label>
+      <label class="field-label">Contraseña<input type="password" name="password" autocomplete="current-password" required /></label>
+      {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+      <button class="button button-primary button-full" type="submit">Iniciar sesión</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

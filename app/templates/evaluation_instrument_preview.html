@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, page_header with context %}
+{% set title = "Previsualización - " ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/admin/evaluaciones/instrumentos') %}<a href="/admin/evaluaciones/instrumentos">Instrumentos</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/evaluaciones/versiones/' ~ (version.id)) %}<a href="/admin/evaluaciones/versiones/{{ version.id }}">Versión {{ version.version_number }}</a>{% endif %}<span>/</span><strong>Previsualización</strong></nav>
+  {{ page_header('Vista administrativa', version.instrument.name ~ ' · Versión ' ~ version.version_number, 'Esta vista no captura ni guarda respuestas.') }}
+  <section class="preview-card">{{ badge(version.status, 'success' if version.status == 'PUBLISHED' else 'neutral') }}{% set grouped = namespace(last_dimension=-1) %}{% for question in questions %}{% if question.is_active %}{% if question.dimension_id and grouped.last_dimension != question.dimension_id %}{% set grouped.last_dimension = question.dimension_id %}<h2 class="preview-dimension">{{ dimensions_by_id[question.dimension_id].name }}</h2>{% elif not question.dimension_id and grouped.last_dimension != 0 %}{% set grouped.last_dimension = 0 %}<h2 class="preview-dimension">Preguntas generales</h2>{% endif %}<article class="preview-question"><h3>{{ question.display_order }}. {{ question.text }}</h3>{% if question.question_type == 'SCALE' %}{% set scale = scales_by_id[question.scale_id] %}<div class="preview-options">{% for option in scale.options if option.is_active %}<label><input type="radio" disabled name="question-{{ question.id }}">{{ option.label }}</label>{% endfor %}</div>{% else %}<textarea disabled placeholder="Respuesta abierta"></textarea>{% endif %}</article>{% endif %}{% else %}<p>No hay preguntas activas para mostrar.</p>{% endfor %}</section>
+</main>
+{% endblock %}

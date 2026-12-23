@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Ejecuta configure.py}
+      CAMPUS_DB_PASSWORD: ${CAMPUS_DB_PASSWORD:?Ejecuta configure.py}
+    volumes:
+      - store:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/10-campus.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$CAMPUS_DB_PASSWORD psql -h 127.0.0.1 -U campus_app -d campus -c 'SELECT 1' >/dev/null"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+    networks: [storage]
+    restart: "no"
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-Campus Core}
+      INSTITUTION_NAME: ${INSTITUTION_NAME:-Mi universidad}
+      CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-America/Mexico_City}
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Ejecuta configure.py}
+      DATABASE_URL: postgresql+psycopg://campus_app:${CAMPUS_DB_PASSWORD:?Ejecuta configure.py}@db:5432/campus
+    ports:
+      - "127.0.0.1:${WEB_PORT:-18080}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [default, storage]
+    restart: "no"
+
+volumes:
+  store:
+networks:
+  storage:
+    internal: true
+  default: {}

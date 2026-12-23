@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, csrf_field, page_header with context %}
+{% set title = "Nuevo instrumento - " ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/evaluaciones/instrumentos') %}<a href="/admin/evaluaciones/instrumentos">Instrumentos</a>{% endif %}<span>/</span><strong>Nuevo</strong></nav>
+  {{ page_header('Evaluación docente', 'Nuevo instrumento', 'El instrumento lógico inicia con una versión 1 editable en borrador.') }}
+  {% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}
+  <section class="panel form-panel">{% if can_route('POST', '/admin/evaluaciones/instrumentos') %}<form class="form-stack" action="/admin/evaluaciones/instrumentos" method="post">{{ csrf_field(csrf_token) }}
+    <label class="field-label">Nombre del instrumento<input name="name" value="{{ form_data.name }}" maxlength="180" required /></label>
+    <label class="field-label">Descripción <small>Opcional. Úsala para distinguir el propósito del instrumento.</small><textarea name="description">{{ form_data.description }}</textarea></label>
+    <label class="check-field"><input type="checkbox" name="is_active" {% if form_data.is_active %}checked{% endif %}/><span><strong>Instrumento activo</strong><small>Podrá mantener versiones consultables y publicables.</small></span></label>
+    <div class="form-actions">{% if can_route('GET', '/admin/evaluaciones/instrumentos') %}<a class="button button-ghost" href="/admin/evaluaciones/instrumentos">Cancelar</a>{% endif %}<button class="button button-primary" type="submit">Crear instrumento</button></div>
+  </form>{% endif %}</section>
+</main>
+{% endblock %}

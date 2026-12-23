@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, empty_state, page_header with context %}
+{% set title = "Carga académica - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span><strong>Carga académica</strong></nav>
+  {{ page_header('Operación académica', 'Carga académica', 'Prepara las materias de cada grupo por periodo desde su Plan de Estudios y registra docentes y horas semanales.') }}
+
+  <div class="catalog-toolbar">
+    <div class="catalog-summary"><span>{{ load_items | length }} grupos por periodo</span><span>Materias derivadas del plan vigente</span></div>
+    <form class="search-form catalog-filter-form load-filter-form" action="/admin/carga-academica" method="get" role="search">
+      <label class="sr-only" for="load-search">Buscar grupo</label><input id="load-search" type="search" name="search" value="{{ search }}" placeholder="Buscar por código" maxlength="80" />
+      <label class="sr-only" for="load-period-filter">Filtrar por periodo</label><select id="load-period-filter" name="period_id"><option value="">Todos los periodos</option>{% for period in periods %}<option value="{{ period.id }}" {% if selected_period_id == period.id | string %}selected{% endif %}>{{ period.name }}</option>{% endfor %}</select>
+      <label class="sr-only" for="load-career-filter">Filtrar por carrera</label><select id="load-career-filter" name="career_id"><option value="">Todas las carreras</option>{% for career in careers %}<option value="{{ career.id }}" {% if selected_career_id == career.id | string %}selected{% endif %}>{{ career.acronym }}</option>{% endfor %}</select>
+      <button class="button button-ghost button-compact" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  {% if load_items %}
+    <section class="load-grid" aria-label="Carga académica por grupo y periodo">
+      {% for period_group, summary in load_items %}
+        {% if can_route('GET', '/admin/carga-academica/' ~ (period_group.id)) %}<a class="load-card" href="/admin/carga-academica/{{ period_group.id }}">
+          <div class="load-card-heading"><div><span class="eyebrow">{{ period_group.period.name }}</span><h2>{{ period_group.group.code }}</h2><p>{{ period_group.group.level_number }}.º {{ 'Cuatrimestre' if period_group.group.career.academic_period_type == 'CUATRIMESTRAL' else 'Semestre' }}</p></div>{{ badge('Carga completa', 'success') if summary.is_complete else badge('Carga pendiente', 'warning') }}</div>
+          <div class="load-card-metrics"><span><strong>{{ summary.expected_subjects }}</strong> materias</span><span><strong>{{ summary.assigned_subjects }}</strong> asignadas</span><span><strong>{{ summary.pending_subjects }}</strong> pendientes</span></div>
+          <span class="load-card-action">Abrir carga</span>
+        </a>{% endif %}
+      {% endfor %}
+    </section>
+  {% elif search or selected_period_id or selected_career_id %}
+    <section class="panel empty-panel">{{ empty_state('No se encontró carga académica', 'Prueba con otros filtros para localizar el grupo por periodo.', None, None) }}</section>
+  {% else %}
+    <section class="panel empty-panel">{{ empty_state('Aún no hay grupos por periodo', 'Registra primero los grupos operativos del periodo para preparar su carga académica.', 'Grupos por periodo', '/admin/grupos-periodo') }}</section>
+  {% endif %}
+</main>
+{% endblock %}

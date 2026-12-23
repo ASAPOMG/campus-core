@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, page_header with context %}
+{% set title = "Académico - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span><strong>Académico</strong></nav>
+  {{ page_header('Administración académica', 'Catálogos base', 'Estructura institucional que dará contexto a la carga académica y a Evaluación Docente.') }}
+
+  <section class="module-grid" aria-label="Módulos académicos">
+    {% if can_route('GET', '/admin/periodos') %}<a class="module-card module-card-link" href="/admin/periodos"><span class="module-icon" aria-hidden="true"></span><div><h2>Periodos</h2><p>Define los ciclos académicos y señala el periodo activo.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/carreras') %}<a class="module-card module-card-link" href="/admin/carreras"><span class="module-icon" aria-hidden="true"></span><div><h2>Carreras</h2><p>Organiza los programas académicos institucionales.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/grupos') %}<a class="module-card module-card-link" href="/admin/grupos"><span class="module-icon" aria-hidden="true"></span><div><h2>Grupos</h2><p>Define la estructura por carrera, nivel académico y turno.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/grupos-periodo') %}<a class="module-card module-card-link" href="/admin/grupos-periodo"><span class="module-icon" aria-hidden="true"></span><div><h2>Grupos por periodo</h2><p>Registra matrícula y estado operativo para cada periodo académico.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/materias') %}<a class="module-card module-card-link" href="/admin/materias"><span class="module-icon" aria-hidden="true"></span><div><h2>Materias</h2><p>Administra las materias institucionales reutilizables.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/docentes') %}<a class="module-card module-card-link" href="/admin/docentes"><span class="module-icon" aria-hidden="true"></span><div><h2>Docentes</h2><p>Concentra el padrón docente institucional de la institución.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/planes-estudio') %}<a class="module-card module-card-link" href="/admin/planes-estudio"><span class="module-icon" aria-hidden="true"></span><div><h2>Planes de estudio</h2><p>Organiza materias por carrera y nivel académico.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+    {% if can_route('GET', '/admin/carga-academica') %}<a class="module-card module-card-link module-card-emphasis" href="/admin/carga-academica"><span class="module-icon" aria-hidden="true"></span><div><h2>Carga Académica</h2><p>Prepara materias por grupo y periodo, y asigna docente y horas.</p></div>{{ badge('Disponible', 'success') }}</a>{% endif %}
+  </section>
+</main>
+{% endblock %}

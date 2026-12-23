@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, empty_state, page_header with context %}
+{% set title = "Materias - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span><strong>Materias</strong></nav>
+  {{ page_header('Administración académica', 'Materias', 'Gestiona las materias institucionales reutilizables entre distintos planes de estudio.', 'Nueva materia', '/admin/materias/nueva') }}
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+  <div class="catalog-toolbar">
+    <div class="catalog-summary"><span>{{ active_subjects }} activas</span><span>{{ subjects | length }} {{ 'resultado' if search else 'históricas' }}</span></div>
+    <form class="search-form" action="/admin/materias" method="get" role="search"><label class="sr-only" for="subject-search">Buscar materia</label><input id="subject-search" type="search" name="search" value="{{ search }}" placeholder="Buscar por nombre" maxlength="160" /><button class="button button-ghost button-compact" type="submit">Buscar</button></form>
+  </div>
+  {% if subjects %}
+    <section class="table-wrap" aria-label="Listado de materias"><table class="data-table"><thead><tr><th scope="col">Materia</th><th scope="col">Clave</th><th scope="col">Estado</th><th scope="col">Actualización</th><th scope="col" class="table-actions">Acciones</th></tr></thead><tbody>
+      {% for subject in subjects %}<tr><td><strong>{{ subject.name }}</strong></td><td>{{ subject.code or 'Sin clave' }}</td><td>{{ badge('Activa', 'success') if subject.is_active else badge('Inactiva', 'neutral') }}</td><td>{{ subject.updated_at.strftime('%d/%m/%Y') if subject.updated_at else 'Sin registrar' }}</td><td class="table-actions"><div class="row-actions">{% if can_route('GET', '/admin/materias/' ~ (subject.id) ~ '/editar') %}<a class="button button-ghost button-compact" href="/admin/materias/{{ subject.id }}/editar">Editar</a>{% endif %}{% if subject.is_active %}{% if can_route('POST', '/admin/materias/' ~ (subject.id) ~ '/desactivar') %}<form action="/admin/materias/{{ subject.id }}/desactivar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-ghost button-compact" type="submit">Desactivar</button></form>{% endif %}{% else %}{% if can_route('POST', '/admin/materias/' ~ (subject.id) ~ '/activar') %}<form action="/admin/materias/{{ subject.id }}/activar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-secondary button-compact" type="submit">Activar</button></form>{% endif %}{% endif %}</div></td></tr>{% endfor %}
+    </tbody></table></section>
+  {% elif search %}
+    <section class="panel empty-panel">{{ empty_state('No se encontraron materias', 'Prueba con otro nombre o registra una nueva materia.', 'Nueva materia', '/admin/materias/nueva') }}</section>
+  {% else %}
+    <section class="panel empty-panel">{{ empty_state('Aún no hay materias registradas', 'Registra una materia institucional o ejecuta la carga inicial de planes.', 'Nueva materia', '/admin/materias/nueva') }}</section>
+  {% endif %}
+</main>
+{% endblock %}

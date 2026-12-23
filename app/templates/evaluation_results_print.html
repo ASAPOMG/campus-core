@@ -1,0 +1,41 @@
+{% extends 'evaluation_results_base.html' %}
+{% from 'components/ui.html' import alert, empty_state with context %}
+{% set title = 'Reporte imprimible - ' ~ app_name %}
+{% block results_content %}
+<header class="print-report-toolbar">
+  <div><p class="edc-eyebrow">Evaluación Docente</p><h1>Reporte de calificaciones</h1>{% if report %}<p>{{ report.period.name }} · {{ report.selected_campaign.name if report.selected_campaign else 'Sin campaña' }} · {{ report.teacher_cards | length }} docentes</p>{% endif %}</div>
+  <button class="button button-primary no-print" type="button" data-print-report><span aria-hidden="true">▤</span> Imprimir / Guardar PDF</button>
+</header>
+{% for error in errors %}{{ alert(error, 'error') }}{% endfor %}
+{% if report %}
+<p class="print-report-note">Los promedios usan el cálculo vigente de Evaluación Docente. Las versiones de instrumento se presentan por separado cuando no son comparables. No incluye datos de participantes.</p>
+{% for card in report.teacher_cards %}
+<article class="print-teacher-sheet">
+  <header><p class="print-kicker">Ficha docente</p><h2>{{ card.name }}</h2><p>{{ card.careers | join(' · ') }}</p></header>
+  <section class="print-score-section">
+    <h3>Calificación general</h3>
+    <div class="print-score-grid">{% for series in card.series %}<div><span>{{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</span><strong>{{ 'No comparable (escalas incompatibles)' if series.headline.state == 'Escalas incompatibles' else series.headline.formatted }}</strong><small>{{ series.headline.n }} asignaciones comparables{% if series.domain %} · escala {{ series.domain[0] }}–{{ series.domain[1] }}{% endif %}</small></div>{% else %}<p>Sin resultados numéricos.</p>{% endfor %}</div>
+  </section>
+  <section class="print-score-section">
+    <h3>Calificación por carrera</h3>
+    {% for career in card.career_scores %}<div class="print-career"><h4>{{ career.name }}</h4><div class="print-score-grid">{% for series in career.series %}<div><span>Todos los turnos de la selección · {{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</span><strong>{{ 'No comparable (escalas incompatibles)' if series.score.state == 'Escalas incompatibles' else series.score.formatted }}</strong><small>{{ series.score.n }} asignaciones comparables</small></div>{% else %}<p>Sin resultados numéricos.</p>{% endfor %}</div>
+    <table><thead><tr><th>Turno</th><th>Instrumento</th><th>Grupos evaluados</th><th>Promedio</th></tr></thead><tbody>
+    {% for turn in career.turns %}{% for series in turn.series %}<tr><th>{{ turn.label }}</th><td>{{ series.version.instrument }} · V{{ series.version.version_number }} · {{ series.scale }}</td><td>{{ series.evaluated_groups }}</td><td>{{ 'No comparable' if series.score.state == 'Escalas incompatibles' else series.score.formatted }}</td></tr>{% else %}<tr><th>{{ turn.label }}</th><td colspan="3">{{ 'Sin evaluaciones' if turn.code else 'Sin promedio por turno' }}</td></tr>{% endfor %}{% endfor %}
+    </tbody></table></div>{% else %}<p>Sin asignaciones en el periodo.</p>{% endfor %}
+  </section>
+  <section class="print-score-section">
+    <h3>Materias, grupos y preguntas</h3>
+    {% for assignment in card.selected_assignments %}<section class="print-subject">
+      <header><div><h4>{{ assignment.subject }}</h4><p>{{ assignment.career }} · {{ assignment.group }} · {{ {'TM':'Matutino','TV':'Vespertino','TS':'Sabatino'}.get(assignment.shift, 'Turno pendiente de validar') }}</p></div>
+        <div class="print-subject-grades">{% for panel in assignment.versions %}<span>{{ panel.instrument }} · V{{ panel.version_number }}: <strong>{{ score(panel.grade.value) if panel.grade.value is not none and panel.grade.comparable else 'Sin calificación comparable' }}</strong></span>{% else %}<span>Sin resultados capturados</span>{% endfor %}</div></header>
+      {% for panel in assignment.versions %}<div class="print-question-panel"><p>{{ panel.instrument }} · Versión {{ panel.version_number }}{% if panel.grade.comparable %} · escala comparable{% else %} · escalas incompatibles{% endif %}</p>
+        <table><thead><tr><th>Pregunta</th><th>Promedio</th><th>Respuestas</th></tr></thead><tbody>
+        {% for question in panel.questions %}<tr><td>{{ question.display_order }}. {{ question.text }}</td><td>{{ score(question.average) if question.average is not none else 'Sin respuestas' }}</td><td>{{ question.n }}</td></tr>{% endfor %}
+        </tbody></table>
+      </div>{% endfor %}
+    </section>{% else %}<p>Sin materias asignadas para este periodo.</p>{% endfor %}
+  </section>
+</article>
+{% else %}{{ empty_state('Sin docentes con asignaciones','No hay fichas para mostrar en este periodo.') }}{% endfor %}
+{% elif not errors %}{{ empty_state('Sin periodos registrados','El reporte aparecerá cuando exista un periodo académico.') }}{% endif %}
+{% endblock %}

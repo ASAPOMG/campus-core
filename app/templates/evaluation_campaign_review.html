@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header,csrf_field,badge with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}<main class="page-shell page-shell-narrow">
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/admin/evaluaciones/convocatorias">Convocatorias</a><span>/</span><strong>Revisión</strong></nav>
+{{ page_header('Convocatoria','Revisar antes de ' ~ ('abrir' if operation == 'OPEN' else 'guardar'),form_data.name) }}
+<section class="panel form-panel"><dl class="public-session-data">
+<div><dt>Periodo</dt><dd>{{ validated.period.name }}</dd></div>
+<div><dt>Zona horaria</dt><dd>{{ campus_timezone }}</dd></div>
+<div><dt>Apertura</dt><dd>{{ local_display(validated.start) }}<span class="table-detail">UTC: {{ validated.start.isoformat() }}</span></dd></div>
+<div><dt>Cierre de nuevos ingresos</dt><dd>{{ local_display(validated.end) }}<span class="table-detail">UTC: {{ validated.end.isoformat() }}</span></dd></div>
+<div><dt>Instrumento docente</dt><dd>{{ validated.version.instrument.name ~ ' · V' ~ validated.version.version_number if validated.version else 'Pendiente' }}</dd></div>
+<div><dt>Grupos</dt><dd>{% for pg in validated.groups %}{{ pg.group.code }}{% if not loop.last %}, {% endif %}{% else %}Sin grupos habilitados{% endfor %}</dd></div>
+<div><dt>Acceso por matrícula</dt><dd>{{ 'Habilitado' if extra.entry_enabled else 'Deshabilitado' }}</dd></div>
+<div><dt>Coordinación</dt><dd>{{ validated.coordinator.instrument.name ~ ' · V' ~ validated.coordinator.version_number if validated.coordinator else 'No incluida' }}{% if validated.coordinator %}<span class="table-detail">{{ extra.coordinator_scope }}</span>{% endif %}</dd></div>
+{% for row in validated.coverage %}<div><dt>{{ row.group }}</dt><dd>{{ row.name }}</dd></div>{% endfor %}
+<div><dt>Comentario general</dt><dd>{{ 'Opcional · máximo 500 caracteres' if extra.comment_enabled else 'Deshabilitado' }}</dd></div>
+</dl><p class="form-help">El cierre impide nuevos ingresos. Las sesiones ya iniciadas pueden finalizar hasta su vencimiento individual.</p>
+{% if campaign and can_route('GET','/admin/evaluaciones/convocatorias/{campaign_id}/comentarios-asignatura') %}<a href="/admin/evaluaciones/convocatorias/{{ campaign.id }}/comentarios-asignatura">Comentarios por asignatura</a>{% endif %}
+{% if can_route('POST',action) and (not campaign or campaign.status != 'CLOSED') %}<form method="post" action="{{ action }}">{{ csrf_field(csrf_token) }}
+<input type="hidden" name="confirmation" value="{{ confirmation }}">
+{% for name in ['period_id','name','starts_at','ends_at','instrument_version_id'] %}<input type="hidden" name="{{ name }}" value="{{ form_data[name] }}">{% endfor %}
+{% for value in extra.group_ids %}<input type="hidden" name="group_ids" value="{{ value }}">{% endfor %}
+<input type="hidden" name="coordinator_version_id" value="{{ extra.coordinator_version_id }}"><input type="hidden" name="coordinator_scope" value="{{ extra.coordinator_scope }}">
+{% if extra.entry_enabled %}<input type="hidden" name="entry_enabled" value="on">{% endif %}{% if extra.comment_enabled %}<input type="hidden" name="comment_enabled" value="on">{% endif %}
+<div class="form-actions"><a class="button button-ghost" href="{{ '/admin/evaluaciones/convocatorias/' ~ campaign.id ~ '/editar' if campaign else '/admin/evaluaciones/convocatorias/nueva' }}">Volver a editar</a><button class="button button-primary" type="submit">{{ 'Confirmar apertura' if operation == 'OPEN' else 'Confirmar y guardar' }}</button></div></form>{% endif %}</section>
+{% if audits %}<h2>Historial administrativo</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Acción</th><th>Responsable</th></tr></thead><tbody>{% for row in audits %}<tr><td>{{ local_display(row.created_at) }}</td><td>{{ row.action }}</td><td>Usuario {{ row.operator_id }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</main>{% endblock %}

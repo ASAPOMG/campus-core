@@ -1,0 +1,14 @@
+{% extends 'evaluation_results_base.html' %}
+{% from 'components/results_visual.html' import heading, filters_form, meter, technical_info with context %}
+{% from 'components/results_analysis.html' import questions, campaigns with context %}
+{% from 'components/ui.html' import empty_state with context %}
+{% set title = 'Resultados de materia - ' ~ app_name %}
+{% block results_content %}
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="{{ result_url('/admin/evaluaciones/resultados/docentes') }}">Docentes</a>{% if assignment and assignment.teacher_id %}<a href="{{ result_url('/admin/evaluaciones/resultados/docentes/' ~ assignment.teacher_id) }}">Ficha docente</a>{% endif %}<span>Materia</span></nav>
+{{ heading(assignment.subject if assignment else 'Resultados de materia',(assignment.teacher ~ ' · ' ~ assignment.group) if assignment and assignment.teacher else '') }}{{ filters_form() }}
+{% if report and assignment %}{% for panel in report.charts %}
+<section class="edc-question-section"><header><h2>{{ panel.version.instrument }} <span>V{{ panel.version.version_number }}</span></h2><span class="edc-scale-label">{{ panel.scale }}{% if panel.domain %} · {{ panel.domain[0] }}–{{ panel.domain[1] }}{% endif %}</span></header>
+<ol class="edc-question-list">{% for row in panel.rows %}<li><div><h3>{{ row.label }}</h3><span>Numérica</span></div><div class="edc-question-result"><strong>{{ row.formatted }}</strong>{{ meter(row,panel.domain) }}</div></li>{% endfor %}</ol></section>
+{% else %}{{ empty_state('Sin resultados','Aún no hay una versión capturada para esta materia.') }}{% endfor %}
+<details class="edc-technical"><summary>Tabla accesible y detalle por campaña</summary>{% for p in assignment.versions if not filters.version_id or p.id == filters.version_id %}<h2>{{ p.instrument }} · V{{ p.version_number }}</h2>{{ questions(p.questions, false) }}{{ campaigns(p, false) }}{% endfor %}</details>
+{{ technical_info() }}{% endif %}{% endblock %}

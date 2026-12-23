@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluación Docente - {{ app_name }}</title><link rel="stylesheet" href="/static/css/styles.css">
+{% if subject_comment_enabled %}<script defer src="/static/js/subject-comment.js"></script>{% endif %}
+</head><body class="public-evaluation-body"><main class="public-evaluation-shell">
+<section class="public-evaluation-card public-questionnaire-card">
+{% include 'evaluation_demo_notice.html' %}
+<div class="public-progress"><span>{{ position }} de {{ total }}</span><span>{{ context_group }}</span></div>
+<p class="eyebrow">Evaluación Docente</p><h1>{{ assignment.subject.name }}</h1>
+<p class="public-teacher">Docente: {{ assignment.teacher.full_name }}</p>
+{% if subject_comment_enabled %}<p class="form-help" id="subject-notice">{{ subject_comment_notice }}</p>{% endif %}
+{% if errors %}<div class="public-form-error" role="alert">{{ errors | join(' ') }}</div>{% endif %}
+<form class="public-question-form" action="/evaluar/s/{{ token }}/respuestas/{{ response.id }}" method="post">
+<input type="hidden" name="csrf_token" value="{{ public_csrf_token }}">
+<input type="hidden" name="state_token" value="{{ state_token }}">
+{% set state = namespace(last_dimension='') %}
+{% for question in questions %}
+{% set dimension_name = dimensions[question.dimension_id].name if question.dimension_id and question.dimension_id in dimensions else 'Preguntas generales' %}
+{% if dimension_name != state.last_dimension %}{% set state.last_dimension = dimension_name %}<h2 class="public-question-dimension">{{ dimension_name }}</h2>{% endif %}
+<fieldset class="public-question"><legend>{{ question.display_order }}. {{ question.text }}{% if question.is_required %}<span aria-label="Obligatoria">*</span>{% endif %}</legend>
+{% set value = answer_values.get(question.id, '') %}
+{% if question.question_type == 'SCALE' %}<div class="public-scale-options">
+{% for option in options_by_scale.get(question.scale_id, []) %}<label><input type="radio" name="answer_{{ question.id }}" value="{{ option.id }}" {% if value == option.id | string %}checked{% endif %}>{{ option.label }}</label>{% endfor %}
+</div>{% else %}<textarea name="answer_{{ question.id }}" maxlength="2000" placeholder="Escribe tu respuesta">{{ value }}</textarea>{% endif %}
+</fieldset>{% endfor %}
+{% if subject_comment_enabled %}
+<label class="field-label" for="subject-comment">{{ subject_comment_label }} <small>Opcional</small></label>
+<textarea id="subject-comment" name="subject_comment" rows="4" aria-describedby="subject-notice subject-comment-count">{{ subject_comment_value }}</textarea>
+<output id="subject-comment-count" for="subject-comment" aria-live="polite">{{ subject_comment_value | length }}/500</output>
+{% endif %}
+<div class="public-navigation">
+{% if position > 1 %}<a class="button button-ghost" href="/evaluar/s/{{ token }}/respuestas/{{ previous_id }}">Anterior</a>{% else %}<span></span>{% endif %}
+<button class="button button-primary" type="submit">{{ 'Guardar y ver resumen' if position == total else 'Guardar y siguiente' }}</button>
+</div></form></section></main></body></html>

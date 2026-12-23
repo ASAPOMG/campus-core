@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, csrf_field, page_header with context %}
+{% set title = form_title ~ " - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell page-shell-narrow">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/periodos') %}<a href="/admin/periodos">Periodos</a>{% endif %}<span>/</span><strong>{{ 'Nuevo' if not period else 'Editar' }}</strong></nav>
+  {{ page_header('Administración académica', form_title, form_description) }}
+
+  <section class="panel form-panel">
+    {% if errors %}
+      {{ alert(errors | join(' '), 'error') }}
+    {% endif %}
+    {% if can_route('POST', (form_action)) %}<form class="form-stack" action="{{ form_action }}" method="post" novalidate>
+      {{ csrf_field(csrf_token) }}
+      <div class="form-grid">
+        <label class="field-label field-full">Nombre o clave<input type="text" name="name" value="{{ form_data.name }}" maxlength="120" required autocomplete="off" aria-describedby="period-name-help" /><small id="period-name-help">Ejemplo: 2026-2.</small></label>
+        <label class="field-label">Fecha de inicio<input type="date" name="start_date" value="{{ form_data.start_date }}" required /></label>
+        <label class="field-label">Fecha de término<input type="date" name="end_date" value="{{ form_data.end_date }}" required /></label>
+      </div>
+      <label class="check-field"><input type="checkbox" name="is_active" {% if form_data.is_active %}checked{% endif %} /><span><strong>Activar este periodo</strong><small>Al activarlo, cualquier otro periodo activo quedará inactivo.</small></span></label>
+      <div class="form-actions">{% if can_route('GET', '/admin/periodos') %}<a class="button button-ghost" href="/admin/periodos">Cancelar</a>{% endif %}<button class="button button-primary" type="submit">{{ submit_label }}</button></div>
+    </form>{% endif %}
+  </section>
+</main>
+{% endblock %}

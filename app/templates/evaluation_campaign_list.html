@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert,badge,csrf_field,empty_state,page_header with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}<main class="page-shell">
+{{ page_header('Evaluación docente','Convocatorias','', 'Nueva convocatoria','/admin/evaluaciones/convocatorias/nueva') }}
+{% if success_message %}{{ alert(success_message,'success') }}{% endif %}{% if error_message %}{{ alert(error_message,'error') }}{% endif %}
+{% if campaigns %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Convocatoria</th><th>Periodo</th><th>Instrumento</th><th>Vigencia · {{ campus_timezone }}</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for campaign in campaigns %}<tr><td><strong>{{ campaign.name }}</strong></td><td>{{ campaign.period.name }}</td>
+<td>{{ campaign.instrument_version.instrument.name ~ ' · V' ~ campaign.instrument_version.version_number if campaign.instrument_version else 'Pendiente' }}</td>
+<td>{{ local_display(campaign.starts_at) }}<span class="table-detail">hasta {{ local_display(campaign.ends_at) }}</span></td>
+<td>{{ badge(campaign.status,'success' if campaign.status == 'OPEN' else 'neutral') }}</td><td><div class="row-actions">
+{% if can_route('GET','/admin/evaluaciones/convocatorias/' ~ campaign.id ~ '/editar') %}<a class="button button-ghost button-compact" href="/admin/evaluaciones/convocatorias/{{ campaign.id }}/editar">{{ 'Consultar' if campaign.status == 'CLOSED' else 'Editar' }}</a>{% endif %}
+<a class="button button-secondary button-compact" href="/admin/evaluaciones/convocatorias/{{ campaign.id }}/revisar">Revisar</a>
+{% if campaign.status == 'OPEN' and can_route('POST','/admin/evaluaciones/convocatorias/' ~ campaign.id ~ '/cerrar') %}<form method="post" action="/admin/evaluaciones/convocatorias/{{ campaign.id }}/cerrar">{{ csrf_field(csrf_token) }}<button class="button button-danger button-compact">Cerrar</button></form>{% endif %}
+</div></td></tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty_state('No hay convocatorias','', 'Nueva convocatoria','/admin/evaluaciones/convocatorias/nueva') }}{% endif %}
+</main>{% endblock %}

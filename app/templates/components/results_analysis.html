@@ -1,0 +1,43 @@
+{% from "components/ui.html" import alert, empty_state with context %}
+{% macro filters_form() %}
+<form method="get" class="form-grid">
+  <div class="form-field"><label for="period_id">Periodo académico</label><select name="period_id" id="period_id" required><option value="">Selecciona un periodo</option>{% for p in periods %}<option value="{{ p.id }}" {% if p.id == period_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  {% if report %}
+  {% for name, label, items in [('career_id','Carrera',report.careers),('period_group_id','Grupo',report.groups),('subject_id','Materia',report.subjects),('version_id','Versión',report.versions)] %}
+  <div class="form-field"><label for="{{ name }}">{{ label }}</label><select name="{{ name }}" id="{{ name }}"><option value="">Todas{% if name == 'version_id' %} (separadas){% endif %}</option>{% for item in items %}<option value="{{ item.id }}" {% if filters[name] == item.id %}selected{% endif %}>{{ item.name if item.name is defined else (item.code if item.code is defined else item.instrument ~ ' · Versión ' ~ item.version_number) }}</option>{% endfor %}</select></div>
+  {% endfor %}
+  {% endif %}
+  <div class="form-actions"><button class="button button-primary" type="submit">Consultar</button><a class="button button-ghost" href="{{ request.url.path }}">Limpiar filtros</a></div>
+</form>
+{% for error in errors %}{{ alert(error, 'error') }}{% endfor %}
+{% endmacro %}
+{% macro warnings() %}
+{{ alert(report.capture_message, 'warning') }}
+{% if report.pending %}<p class="muted">Sesiones pendientes de resolución en el contexto del periodo: {{ report.pending }}. Las preparadas sin bloques no son atribuibles a una materia ni docente. Su estado no se modifica desde esta consulta.</p>{% endif %}
+<p class="muted">Lectura de resultados: {{ report.generated_at }}. Cada consulta conserva una lectura coherente; la siguiente puede reflejar cambios.</p>
+<p class="muted">Universo histórico completo no determinable. Las etiquetas y el catálogo son actuales. Se distingue el alcance identificado mediante captura. Los conteos no representan estudiantes únicos. Umbral institucional de muestra pequeña pendiente.</p>
+{% if report.filtered %}<p class="form-info">Filtros de selección: {% if filters.career_id %}carrera {{ filters.career_id }}; {% endif %}{% if filters.period_group_id %}grupo {{ filters.period_group_id }}; {% endif %}{% if filters.subject_id %}materia {{ filters.subject_id }}; {% endif %}el global del periodo incluye también asignaciones fuera de esta selección.</p>{% endif %}
+{% endmacro %}
+{% macro value(number, comparable=true) %}{{ score(number) if number is not none else ('Sin resultados' if comparable else 'Sin calificación comparable') }}{% endmacro %}
+{% macro totals(teacher) %}
+<p>Asignaciones con calificación comparable: {{ teacher.comparable_assignments }} · Con resultados incompatibles: {{ teacher.incompatible_assignments }}. Conteos del periodo, considerando las versiones por separado.</p>
+<p class="catalog-summary results-coverage"><span>Identificadas: {{ teacher.coverage.identified }}</span><span>Mediante captura: {{ teacher.coverage.captured }}</span><span>Con respuestas numéricas: {{ teacher.coverage.numeric }}</span><span>Sin resultados numéricos: {{ teacher.coverage.without_numeric }}</span><span>Sin versión capturada: {{ teacher.coverage.unversioned }}</span></p>
+{% if teacher.multiple_versions %}{{ alert('No existe un único global comparable: hay versiones diferentes. Los resultados se presentan por versión.', 'warning') }}{% endif %}
+{% if filters.version_id and teacher.multiple_versions %}<p class="muted">Otras versiones quedan fuera del panel seleccionado; no se combinan sus asignaciones.</p>{% endif %}
+{% endmacro %}
+{% macro globals(teacher) %}
+{% for p in teacher.panels %}
+<section class="form-info"><h2>{{ p.instrument }} · Versión {{ p.version_number }}</h2>
+<p><strong>Global del periodo: {{ value(p.global, p.comparable) }}</strong> · {{ p.global_n }} asignaciones comparables incluidas</p>
+{% if report.filtered %}<p><strong>Resultado de selección: {{ value(p.selection, p.comparable) }}</strong> · {{ p.selection_n }} asignaciones incluidas</p>{% endif %}
+<p>Sesiones completadas con bloques: {{ p.sessions }} · Bloques completados: {{ p.blocks }} · Respuestas numéricas válidas: {{ p.numeric_answers }}</p>
+{% if report.filtered %}<p>Sesiones de la selección: {{ p.selected_sessions }}</p>{% endif %}
+</section>
+{% else %}<p>Sin resultados; no hay versión capturada para este contexto.</p>{% endfor %}
+{% endmacro %}
+{% macro questions(rows, show_denominator=true) %}
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Pregunta</th><th>Escala</th><th>Promedio</th>{% if show_denominator %}<th>Denominador</th>{% endif %}<th>Suma numérica</th></tr></thead><tbody>{% for q in rows %}<tr><td>{{ q.display_order }}. {{ q.text }}</td><td>{{ q.scale }}</td><td>{{ value(q.average) }}</td>{% if show_denominator %}<td>{{ q.n }}</td>{% endif %}<td>{{ q.sum }}</td></tr>{% else %}<tr><td colspan="{{ 5 if show_denominator else 4 }}">Sin preguntas numéricas activas.</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% macro campaigns(panel, show_denominator=true) %}
+{% for c in panel.campaigns %}<details><summary>{{ c.name }} · {{ c.status }} · {{ c.blocks }} bloques completados</summary>{{ questions(c.questions, show_denominator) }}</details>{% else %}<p class="muted">Sin bloques completados por campaña.</p>{% endfor %}
+{% endmacro %}

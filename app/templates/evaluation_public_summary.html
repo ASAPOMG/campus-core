@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Resumen de evaluación - {{ app_name }}</title><link rel="stylesheet" href="/static/css/styles.css"><script defer src="/static/js/evaluation-comment.js"></script></head>
+<body class="public-evaluation-body"><main class="public-evaluation-shell"><section class="public-evaluation-card">
+{% include 'evaluation_demo_notice.html' %}<p class="eyebrow">Evaluación Docente</p><h1>Revisa tu avance</h1>
+{% for error in errors %}<div class="public-form-error" role="alert">{{ error }}</div>{% endfor %}
+<p>{{ complete_count }} de {{ responses | length }} materias y docentes completados.</p>
+<ul class="public-summary-list">{% for response in responses %}{% set context = assignment_view(response) %}<li><span>{{ 'Completada' if response.completed_at else 'Pendiente' }}</span><strong>{{ context.subject.name }}</strong><small>{{ context.teacher.full_name }}</small><a href="/evaluar/s/{{ token }}/respuestas/{{ response.id }}">{{ 'Revisar' if response.completed_at else 'Responder' }}</a>{% if response.subject_comment %}<p>Comentario sobre la asignatura: {{ response.subject_comment.comment or 'No escrito' }}</p>{% endif %}</li>{% endfor %}
+{% if coordinator_response %}<li><span>{{ 'Completada' if coordinator_complete else 'Pendiente' }}</span><strong>Coordinación académica</strong><a href="/evaluar/s/{{ token }}/coordinacion/{{ coordinator_response.id }}">{{ 'Revisar' if coordinator_complete else 'Responder' }}</a></li>{% endif %}</ul>
+{% if complete_count == responses | length and coordinator_complete %}
+<form action="/evaluar/s/{{ token }}/finalizar" method="post" class="public-question-form">
+<input type="hidden" name="csrf_token" value="{{ public_csrf_token }}"><input type="hidden" name="final_state" value="{{ final_state }}">
+{% if comment_enabled %}<label class="field-label" for="comment">COMENTARIO U OPINIÓN — OPCIONAL</label>
+<p class="form-help" id="comment-help">PUEDES COMPARTIR LIBREMENTE TU OPINIÓN SOBRE LOS DOCENTES O TU COORDINADOR ACADÉMICO. EVITA INCLUIR TU MATRÍCULA, DATOS PERSONALES O INFORMACIÓN QUE TE IDENTIFIQUE. MÁXIMO 500 CARACTERES.</p>
+<textarea id="comment" name="comment" maxlength="500" rows="5" aria-describedby="comment-help comment-count">{{ comment_value }}</textarea>
+<output id="comment-count" for="comment" aria-live="polite">{{ comment_value | length }}/500</output>{% endif %}
+<button class="button button-primary button-full" type="submit">Finalizar evaluación</button></form>
+{% else %}<p class="public-prototype-note">Completa las asignaciones y los bloques pendientes antes de finalizar.</p>{% endif %}
+</section></main></body></html>

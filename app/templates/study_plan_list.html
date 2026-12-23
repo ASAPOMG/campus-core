@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, empty_state, page_header with context %}
+{% set title = "Planes de estudio - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span><strong>Planes de estudio</strong></nav>
+  {{ page_header('Administración académica', 'Planes de estudio', 'Organiza las materias de cada carrera por nivel académico, sin duplicar el catálogo institucional.') }}
+  {% if careers %}
+    <section class="plan-grid" aria-label="Carreras disponibles para planes de estudio">
+      {% for career in careers %}{% if can_route('GET', '/admin/planes-estudio/' ~ (career.id)) %}<a class="plan-card" href="/admin/planes-estudio/{{ career.id }}"><span class="acronym">{{ career.acronym }}</span><h2>{{ career.name }}</h2><p>{{ career.total_levels }} {{ 'cuatrimestres' if career.academic_period_type == 'CUATRIMESTRAL' else 'semestres' }}</p>{{ badge('Plan activo' if career.id in active_plan_career_ids else 'Sin plan activo', 'success' if career.id in active_plan_career_ids else 'warning') }}</a>{% endif %}{% endfor %}
+    </section>
+  {% else %}
+    <section class="panel empty-panel">{{ empty_state('Aún no hay carreras registradas', 'Crea una carrera antes de configurar su plan de estudios.', 'Ir a carreras', '/admin/carreras/nueva') }}</section>
+  {% endif %}
+</main>
+{% endblock %}

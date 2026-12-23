@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import alert, badge, csrf_field, page_header with context %}
+{% set title = career.acronym ~ " - Plan de estudios - " ~ app_name %}
+
+{% block section_name %}Académico{% endblock %}
+
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin') %}<a href="/admin">Académico</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/planes-estudio') %}<a href="/admin/planes-estudio">Planes de estudio</a>{% endif %}<span>/</span><strong>{{ career.acronym }}</strong></nav>
+  {{ page_header('Plan de estudios', career.acronym ~ ' — ' ~ career.name, 'Organización académica por nivel para esta carrera.') }}
+  {% if success_message %}{{ alert(success_message, 'success') }}{% endif %}
+  {% if errors %}{{ alert(errors | join(' '), 'error') }}{% endif %}
+
+  <section class="plan-overview"><div><span class="acronym">{{ career.acronym }}</span><h2>{{ study_plan.name if study_plan else 'Sin plan activo' }}</h2><p>Tipo: {{ 'Cuatrimestral' if career.academic_period_type == 'CUATRIMESTRAL' else 'Semestral' }} · Duración: {{ career.total_levels }} {{ level_term.lower() }}{{ 's' if career.total_levels != 1 else '' }}</p></div>{{ badge('Plan vigente', 'success') if study_plan else badge('Pendiente de configurar', 'warning') }}</section>
+
+  {% if not study_plan %}
+    <section class="panel form-panel"><h2>Crear plan de estudios</h2><p>Registra el primer plan vigente para organizar las materias por {{ level_term.lower() }}.</p>{% if can_route('POST', '/admin/planes-estudio/' ~ (career.id)) %}<form class="form-stack plan-create-form" action="/admin/planes-estudio/{{ career.id }}" method="post">{{ csrf_field(csrf_token) }}<label class="field-label">Nombre del plan<input type="text" name="name" value="Plan vigente" maxlength="160" required /></label><div class="form-actions">{% if can_route('GET', '/admin/planes-estudio') %}<a class="button button-ghost" href="/admin/planes-estudio">Volver</a>{% endif %}<button class="button button-primary" type="submit">Crear plan</button></div></form>{% endif %}</section>
+  {% else %}
+    <section class="panel plan-add-panel"><div><p class="eyebrow">Agregar materia</p><h2>Incorporar al plan</h2></div>{% if can_route('POST', '/admin/planes-estudio/' ~ (career.id) ~ '/materias') %}<form class="plan-add-form" action="/admin/planes-estudio/{{ career.id }}/materias" method="post">{{ csrf_field(csrf_token) }}<label class="field-label">Materia<select name="subject_id" required><option value="">Selecciona una materia</option>{% for subject in active_subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label><label class="field-label">{{ level_term }}<select name="level_number" required><option value="">Selecciona nivel</option>{% for level in range(1, career.total_levels + 1) %}<option value="{{ level }}">{{ level }}.º {{ level_term }}</option>{% endfor %}</select></label><button class="button button-primary" type="submit">Agregar</button></form>{% endif %}</section>
+
+    <section class="level-grid" aria-label="Materias agrupadas por nivel académico">
+      {% for level, assignments in grouped_levels.items() %}<article class="level-panel"><div class="level-heading"><div><p class="eyebrow">Nivel {{ level }}</p><h2>{{ level }}.º {{ level_term }}</h2></div><span>{{ assignments | length }} materias</span></div>{% if assignments %}<ul class="plan-subject-list">{% for assignment in assignments %}<li><div><strong>{{ assignment.subject.name }}</strong>{% if assignment.subject.code %}<small>{{ assignment.subject.code }}</small>{% endif %}</div><div class="plan-subject-actions">{% if can_route('POST', '/admin/planes-estudio/' ~ (career.id) ~ '/materias/' ~ (assignment.id) ~ '/nivel') %}<form action="/admin/planes-estudio/{{ career.id }}/materias/{{ assignment.id }}/nivel" method="post">{{ csrf_field(csrf_token) }}<label class="sr-only" for="level-{{ assignment.id }}">Cambiar nivel de {{ assignment.subject.name }}</label><select id="level-{{ assignment.id }}" name="level_number">{% for option_level in range(1, career.total_levels + 1) %}<option value="{{ option_level }}" {% if option_level == assignment.level_number %}selected{% endif %}>{{ option_level }}.º</option>{% endfor %}</select><button class="button button-ghost button-compact" type="submit">Mover</button></form>{% endif %}{% if can_route('POST', '/admin/planes-estudio/' ~ (career.id) ~ '/materias/' ~ (assignment.id) ~ '/quitar') %}<form action="/admin/planes-estudio/{{ career.id }}/materias/{{ assignment.id }}/quitar" method="post">{{ csrf_field(csrf_token) }}<button class="button button-ghost button-compact" type="submit">Quitar</button></form>{% endif %}</div></li>{% endfor %}</ul>{% else %}<p class="level-empty">Sin materias configuradas.</p>{% endif %}</article>{% endfor %}
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

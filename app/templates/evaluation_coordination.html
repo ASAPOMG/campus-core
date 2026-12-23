@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header, badge, alert, csrf_field, empty_state with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell">
+<nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/evaluation">Evaluación Docente</a><span>/</span><strong>Coordinación</strong></nav>
+{{ page_header('Evaluación docente', 'Coordinación académica', 'Coordinadores y cobertura por grupo y periodo.') }}
+{% if request.query_params.get('success') %}{{ alert('Cambio guardado correctamente.') }}{% endif %}
+{% if errors %}{{ alert(errors|join(' '), 'error') }}{% endif %}
+<section class="panel form-panel"><h2>Nuevo coordinador</h2>
+<form class="form-stack" method="post" action="/admin/evaluaciones/coordinacion/coordinadores">{{ csrf_field(csrf_token) }}
+<label class="field-label">Nombre completo<input name="name" maxlength="180" value="{{ submitted.get('name','') }}" required></label>
+<label class="check-field"><input type="checkbox" name="is_active" checked> Activo</label><div class="form-actions"><button class="button button-primary" type="submit">Registrar coordinador</button></div></form></section>
+<section class="panel form-panel"><h2>Nueva cobertura</h2>
+<form class="form-stack" method="post" action="/admin/evaluaciones/coordinacion/coberturas">{{ csrf_field(csrf_token) }}
+<div class="form-grid"><label class="field-label">Coordinador<select name="coordinator_id" required><option value="">Seleccionar</option>{% for p in people if p.is_active %}<option value="{{ p.id }}" {% if submitted.get('coordinator_id') == p.id|string %}selected{% endif %}>{{ p.full_name }}</option>{% endfor %}</select></label>
+<label class="field-label">Grupo por periodo<select name="period_group_id" required><option value="">Seleccionar</option>{% for g in groups %}<option value="{{ g.id }}" {% if submitted.get('period_group_id') == g.id|string %}selected{% endif %}>{{ g.period.name }} · {{ g.group.code }} · {{ g.group.career.name }}</option>{% endfor %}</select></label>
+<label class="field-label field-full">Motivo<input name="reason" maxlength="500" value="{{ submitted.get('reason','') }}" required></label></div>
+<div class="form-actions"><button class="button button-primary" type="submit">Asignar cobertura</button></div></form></section>
+<section class="panel"><h2>Coberturas</h2>{% if coverages %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Coordinador</th><th>Alcance</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for c in coverages %}<tr><td>{{ people_by_id[c.coordinator_id].full_name }}</td><td>{% if c.scope == 'GROUP' %}{{ all_groups[c.period_group_id].period.name }} · {{ all_groups[c.period_group_id].group.code }}{% else %}Carrera {{ c.career_id }} · Periodo {{ c.period_id }} · Legado{% endif %}</td><td>{{ badge('Activa' if c.is_active else 'Inactiva', 'success' if c.is_active else 'neutral') }}</td><td>{% if c.is_active %}<details><summary>Modificar cobertura</summary>
+<form class="form-stack" method="post" action="/admin/evaluaciones/coordinacion/coberturas/{{ c.id }}/sustituir">{{ csrf_field(csrf_token) }}<input type="hidden" name="state_token" value="{{ coverage_state(c) }}">
+<label class="field-label">Nuevo coordinador<select name="coordinator_id" required>{% for p in people if p.is_active %}<option value="{{ p.id }}">{{ p.full_name }}</option>{% endfor %}</select></label><label class="field-label">Motivo<input name="reason" maxlength="500" required></label><button class="button button-secondary" type="submit">Sustituir cobertura</button></form>
+<form class="form-stack" method="post" action="/admin/evaluaciones/coordinacion/coberturas/{{ c.id }}/desactivar">{{ csrf_field(csrf_token) }}<input type="hidden" name="state_token" value="{{ coverage_state(c) }}"><label class="field-label">Motivo de desactivación<input name="reason" maxlength="500" required></label><button class="button button-danger" type="submit">Desactivar cobertura</button></form></details>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ empty_state('Sin coberturas', 'No hay grupos asignados a coordinación.') }}{% endif %}</section>
+<section class="panel"><h2>Directorio</h2>{% for p in people %}<details><summary>{{ p.full_name }} · {{ 'Activo' if p.is_active else 'Inactivo' }}</summary><form class="form-stack" method="post" action="/admin/evaluaciones/coordinacion/coordinadores/{{ p.id }}">{{ csrf_field(csrf_token) }}<label class="field-label">Nombre completo<input name="name" value="{{ p.full_name }}" maxlength="180" required></label><label class="check-field"><input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}> Activo</label><button class="button button-secondary" type="submit">Guardar identidad</button></form></details>{% else %}<p>No hay coordinadores registrados.</p>{% endfor %}</section>
+</main>{% endblock %}

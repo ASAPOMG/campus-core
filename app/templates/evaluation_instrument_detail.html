@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import badge, csrf_field, page_header with context %}
+{% set title = instrument.name ~ " - " ~ app_name %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <nav class="breadcrumb" aria-label="Ruta de navegación">{% if can_route('GET', '/dashboard') %}<a href="/dashboard">Dashboard</a>{% endif %}<span>/</span>{% if can_route('GET', '/admin/evaluaciones/instrumentos') %}<a href="/admin/evaluaciones/instrumentos">Instrumentos</a>{% endif %}<span>/</span><strong>{{ instrument.name }}</strong></nav>
+  {{ page_header('Evaluación docente', instrument.name, instrument.description or 'Instrumento configurable y versionable.') }}
+  <section class="panel instrument-overview"><div><span class="eyebrow">Estado del instrumento</span><h2>{{ badge('Activo' if instrument.is_active else 'Inactivo', 'success' if instrument.is_active else 'neutral') }}</h2></div><p>Las versiones publicadas son de solo lectura. Para realizar cambios, crea una versión nueva desde la versión que quieres conservar.</p></section>
+  <section class="table-wrap"><table class="data-table"><thead><tr><th>Versión</th><th>Estado</th><th>Publicada</th><th class="table-actions">Acciones</th></tr></thead><tbody>{% for version in versions %}<tr><td><strong>Versión {{ version.version_number }}</strong></td><td>{{ badge(version.status, 'success' if version.status == 'PUBLISHED' else 'neutral' if version.status == 'DRAFT' else 'warning') }}</td><td>{{ version.published_at.strftime('%d/%m/%Y %H:%M') if version.published_at else 'Pendiente' }}</td><td><div class="row-actions">{% if can_route('GET', '/admin/evaluaciones/versiones/' ~ (version.id)) %}<a class="button button-ghost button-compact" href="/admin/evaluaciones/versiones/{{ version.id }}">{{ 'Consultar' if version.status != 'DRAFT' else 'Configurar' }}</a>{% endif %}{% if can_route('POST', '/admin/evaluaciones/instrumentos/' ~ (instrument.id) ~ '/versiones') %}<form method="post" action="/admin/evaluaciones/instrumentos/{{ instrument.id }}/versiones">{{ csrf_field(csrf_token) }}<input type="hidden" name="source_version_id" value="{{ version.id }}"/><button class="button button-secondary button-compact" type="submit">Crear nueva versión</button></form>{% endif %}</div></td></tr>{% endfor %}</tbody></table></section>
+</main>
+{% endblock %}

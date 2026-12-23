@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import page_header, alert, csrf_field with context %}
+{% block section_name %}Evaluación Docente{% endblock %}
+{% block content %}<main class="page-shell page-shell-narrow"><nav class="breadcrumb" aria-label="Ruta de navegación"><a href="/admin/evaluaciones/convocatorias">Convocatorias</a><span>/</span><strong>Coordinación</strong></nav>
+{{ page_header('Convocatoria', 'Evaluación de coordinación', campaign.name) }}
+{% if errors %}{{ alert(errors|join(' '), 'error') }}{% endif %}{% if request.query_params.get('success') %}{{ alert('Configuración guardada correctamente.') }}{% endif %}
+<section class="panel form-panel"><form class="form-stack" method="post">{{ csrf_field(csrf_token) }}
+<label class="check-field"><input type="checkbox" name="enabled" {% if values.enabled %}checked{% endif %}> Incluir evaluación de coordinación</label>
+<label class="field-label">Cobertura<select name="scope"><option value="GROUP" {% if values.scope == 'GROUP' %}selected{% endif %}>Grupo por periodo</option><option value="LEGACY_CAREER" {% if values.scope == 'LEGACY_CAREER' %}selected{% endif %}>Carrera y periodo (legado)</option></select></label>
+<label class="field-label">Versión del instrumento<select name="version_id"><option value="">Seleccionar</option>{% for v in versions %}<option value="{{ v.id }}" {% if values.version_id == v.id|string %}selected{% endif %}>{{ v.instrument.name }} · V{{ v.version_number }}</option>{% endfor %}</select></label>
+<div class="form-actions"><a class="button button-ghost" href="/admin/evaluaciones/convocatorias">Volver</a><button class="button button-primary" type="submit">Guardar configuración</button></div></form></section></main>{% endblock %}

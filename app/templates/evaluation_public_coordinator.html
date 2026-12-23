@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordinación académica - {{ app_name }}</title><link rel="stylesheet" href="/static/css/styles.css"></head>
+<body class="public-evaluation-body"><main class="public-evaluation-shell"><section class="public-evaluation-card public-questionnaire-card">
+{% include 'evaluation_demo_notice.html' %}<p class="eyebrow">Coordinación académica</p><h1>{{ coordinator.full_name }}</h1><p>{{ session.period_group.group.code }}</p>
+{% if errors %}<div class="public-form-error" role="alert">{{ errors | join(' ') }}</div>{% endif %}
+<form class="public-question-form" method="post" action="/evaluar/s/{{ token }}/coordinacion/{{ response.id }}">
+<input type="hidden" name="csrf_token" value="{{ public_csrf_token }}"><input type="hidden" name="state_token" value="{{ state_token }}">
+{% for question in questions %}<fieldset class="public-question"><legend>{{ question.display_order }}. {{ question.text }}{% if question.is_required %}<span aria-label="Obligatoria">*</span>{% endif %}</legend><div class="public-scale-options">
+{% for option in options[question.id] %}<label><input type="radio" name="answer_{{ question.id }}" value="{{ option.id }}" {% if values.get(question.id) == option.id | string %}checked{% endif %}>{{ option.label }}</label>{% endfor %}</div></fieldset>{% endfor %}
+<div class="public-navigation"><a class="button button-ghost" href="/evaluar/s/{{ token }}/resumen">Ver avance</a><button class="button button-primary" type="submit">Guardar y continuar</button></div>
+</form></section></main></body></html>
